@@ -1,11 +1,11 @@
 'use strict';
 /*
  * Pocket Town: a pretend-play sandbox.
- * The world is 3000 x 700 units, three 1000-unit rooms side by side.
+ * The world is 4000 x 700 units, four 1000-unit rooms side by side.
  * Every entity is positioned by its bottom-centre point (x, y).
  */
 (() => {
-  const W = 3000, H = 700;
+  const W = 4000, H = 700;
   const FLOOR_MIN = 565, FLOOR_MAX = 685;   // the walkable floor band (gives depth)
   const GRAV = 1.3, MAX_ITEMS = 45;
   const SAVE_KEY = 'pocket-town-save-v1';
@@ -29,27 +29,55 @@
     mo:   { skin: '#8d5a3b', hair: '#2b1a10', style: 'curly',    shirt: '#ffd23f', pants: '#5b4bb7' },
     juno: { skin: '#f1c27d', hair: '#3b2a1a', style: 'pigtails', shirt: '#ff7eb6', pants: '#2f9e78' },
     bo:   { skin: '#c68642', hair: '#151515', style: 'bun',      shirt: '#7b5cff', pants: '#ff8a3d' },
+    // Two brothers
+    rafi: { skin: '#d9a273', hair: '#3a2416', style: 'spiky',    shirt: '#4fc3f7', pants: '#5a6275' },
+    teo:  { skin: '#d9a273', hair: '#3a2416', style: 'spiky',    shirt: '#ff9f43', pants: '#6b4a2e' },
+    // Three princesses (they wear gowns)
+    lila: { skin: '#6b4226', hair: '#1e1410', style: 'long',     dress: '#b79cff', trim: '#fff', dots: true },
+    nell: { skin: '#ffe0c7', hair: '#d9542b', style: 'curly',    dress: '#7fe0b8', trim: '#fff6c9' },
+    suri: { skin: '#e8b888', hair: '#151515', style: 'bun',      dress: '#3d6be0', trim: '#ff8ab0', sash: true },
   };
 
+  // A long gown in place of shirt and trousers.
+  function gownSVG(c) {
+    const dots = c.dots ? [[44, 150], [70, 140], [58, 176], [30, 192], [86, 186], [62, 204]]
+      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" opacity=".8"/>`).join('') : '';
+    const hem = Array.from({ length: 9 }, (_, i) => `<circle cx="${12 + i * 12}" cy="${210 - Math.abs(4 - i) * 0.6}" r="7" fill="${c.trim}"/>`).join('');
+    return `
+      <ellipse cx="46" cy="216" rx="12" ry="5" fill="#3a3346"/><ellipse cx="74" cy="216" rx="12" ry="5" fill="#3a3346"/>
+      <path d="M36 100 H84 Q90 140 112 208 Q60 218 8 208 Q30 140 36 100Z" fill="${c.dress}"/>
+      ${hem}${dots}
+      ${c.sash ? `<rect x="32" y="130" width="56" height="10" rx="5" fill="${c.trim}"/>` : `<path d="M40 104 Q60 118 80 104" stroke="${c.trim}" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+      <rect x="14" y="108" width="18" height="54" rx="9" fill="${c.dress}"/><circle cx="23" cy="166" r="9" fill="${c.skin}"/>
+      <rect x="88" y="108" width="18" height="54" rx="9" fill="${c.dress}"/><circle cx="97" cy="166" r="9" fill="${c.skin}"/>
+      <circle cx="23" cy="110" r="12" fill="${c.dress}"/><circle cx="97" cy="110" r="12" fill="${c.dress}"/>`;
+  }
+
   function personSVG(c) {
+    const hairBehind = c.style === 'long' ? `<path d="M16 60 Q8 150 28 166 Q60 174 92 166 Q112 150 104 60Z" fill="${c.hair}"/>` : '';
     const hairBack = c.style === 'pigtails'
       ? `<circle cx="9" cy="66" r="17" fill="${c.hair}"/><circle cx="111" cy="66" r="17" fill="${c.hair}"/>`
       : c.style === 'bun' ? `<circle cx="60" cy="12" r="17" fill="${c.hair}"/>` : '';
-    const hairFront = {
-      tuft: `<path d="M16 58 Q14 12 60 14 Q106 12 104 58 Q92 32 60 34 Q28 32 16 58Z" fill="${c.hair}"/><path d="M56 16 Q62 0 76 4 Q64 8 64 18Z" fill="${c.hair}"/>`,
-      curly: [[22, 46, 16], [34, 28, 17], [52, 18, 18], [70, 18, 18], [88, 28, 17], [100, 46, 16]]
-        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.hair}"/>`).join(''),
-      pigtails: `<path d="M14 62 Q12 14 60 14 Q108 14 106 62 Q96 36 60 30 Q24 36 14 62Z" fill="${c.hair}"/>`,
-      bun: `<path d="M16 56 Q16 14 60 16 Q104 14 104 56 Q60 26 16 56Z" fill="${c.hair}"/>`,
-    }[c.style];
-    return svg(120, 220, `
+    const body = c.dress ? gownSVG(c) : `
       <rect x="38" y="176" width="18" height="38" rx="8" fill="${c.pants}"/>
       <rect x="64" y="176" width="18" height="38" rx="8" fill="${c.pants}"/>
       <ellipse cx="45" cy="214" rx="14" ry="6" fill="#3a3346"/><ellipse cx="75" cy="214" rx="14" ry="6" fill="#3a3346"/>
       <rect x="12" y="110" width="18" height="56" rx="9" fill="${c.shirt}"/><circle cx="21" cy="168" r="9" fill="${c.skin}"/>
       <rect x="90" y="110" width="18" height="56" rx="9" fill="${c.shirt}"/><circle cx="99" cy="168" r="9" fill="${c.skin}"/>
       <rect x="26" y="100" width="68" height="88" rx="26" fill="${c.shirt}"/>
-      <rect x="26" y="160" width="68" height="28" rx="12" fill="${c.pants}"/>
+      <rect x="26" y="160" width="68" height="28" rx="12" fill="${c.pants}"/>`;
+    const hairFront = {
+      tuft: `<path d="M16 58 Q14 12 60 14 Q106 12 104 58 Q92 32 60 34 Q28 32 16 58Z" fill="${c.hair}"/><path d="M56 16 Q62 0 76 4 Q64 8 64 18Z" fill="${c.hair}"/>`,
+      spiky: `<path d="M16 58 L16 24 L30 32 L36 8 L50 26 L60 2 L70 26 L84 8 L90 32 L104 24 L104 58 Q92 34 60 36 Q28 34 16 58Z" fill="${c.hair}" stroke="${c.hair}" stroke-width="4" stroke-linejoin="round"/>`,
+      long: `<path d="M14 64 Q10 14 60 14 Q110 14 106 64 Q100 34 72 30 Q66 42 48 40 Q30 40 14 64Z" fill="${c.hair}"/>`,
+      curly: [[22, 46, 16], [34, 28, 17], [52, 18, 18], [70, 18, 18], [88, 28, 17], [100, 46, 16]]
+        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.hair}"/>`).join(''),
+      pigtails: `<path d="M14 62 Q12 14 60 14 Q108 14 106 62 Q96 36 60 30 Q24 36 14 62Z" fill="${c.hair}"/>`,
+      bun: `<path d="M16 56 Q16 14 60 16 Q104 14 104 56 Q60 26 16 56Z" fill="${c.hair}"/>`,
+    }[c.style];
+    return svg(120, 220, `
+      ${hairBehind}
+      ${body}
       ${hairBack}
       <circle cx="15" cy="66" r="9" fill="${c.skin}"/><circle cx="105" cy="66" r="9" fill="${c.skin}"/>
       <circle cx="60" cy="62" r="46" fill="${c.skin}"/>
@@ -109,12 +137,22 @@
   item('partyhat', 50, 60, `<path d="M25 2 L48 56 Q25 64 2 56Z" fill="#ff5d8f" stroke-linejoin="round"/><path d="M15 30 L35 30 M9 44 L41 44" stroke="#ffd23f" stroke-width="5"/><circle cx="25" cy="4" r="6" fill="#7ec8ff"/>`, { wear: 12 });
   item('crown', 70, 44, `<path d="M4 40 L4 10 L20 24 L35 4 L50 24 L66 10 L66 40Z" fill="#ffc83d" stroke="#e09b00" stroke-width="3" stroke-linejoin="round"/><circle cx="35" cy="30" r="5" fill="#ff5d8f"/><circle cx="18" cy="32" r="3.5" fill="#4aa3ff"/><circle cx="52" cy="32" r="3.5" fill="#4aa3ff"/>`, { wear: 14 });
   item('cap', 96, 40, `<path d="M14 36 Q14 2 50 2 Q86 2 86 36Z" fill="#3fbf8f"/><path d="M60 33 H96 Q94 40 60 40Z" fill="#2a9a70"/><circle cx="50" cy="5" r="4" fill="#2a9a70"/>`, { wear: 16 });
+  item('tiara', 64, 34, `<path d="M4 32 Q6 18 14 20 L20 8 L28 18 L32 2 L36 18 L44 8 L50 20 Q58 18 60 32 Q32 26 4 32Z" fill="#e6ecf5" stroke="#b8c4d6" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="20" r="5" fill="#ff5d8f"/><circle cx="20" cy="24" r="3" fill="#7ec8ff"/><circle cx="44" cy="24" r="3" fill="#7ec8ff"/>`, { wear: 8 });
+  item('flowercrown', 80, 30, `<path d="M4 22 Q40 10 76 22" stroke="#4cb85b" stroke-width="5" fill="none" stroke-linecap="round"/>${[[10, 20, '#ff7eb6'], [26, 14, '#ffd23f'], [40, 12, '#fff'], [54, 14, '#ff9f43'], [70, 20, '#b79cff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="8" fill="${c}"/><circle cx="${x}" cy="${y}" r="3" fill="#ffd23f"/>`).join('')}`, { wear: 8 });
   item('bow', 64, 34, `<path d="M32 17 L4 2 Q0 17 4 32Z" fill="#ff5d8f" stroke-linejoin="round"/><path d="M32 17 L60 2 Q64 17 60 32Z" fill="#ff5d8f" stroke-linejoin="round"/><circle cx="32" cy="17" r="7" fill="#ff8ab0"/>`, { wear: 6 });
+
+  // Bath things
+  item('soap', 50, 34, `<rect x="2" y="12" width="46" height="22" rx="10" fill="#ff9fc8"/><rect x="9" y="16" width="32" height="7" rx="3.5" fill="#ffd0e4"/><g fill="#fff" stroke="#bfe6ff" stroke-width="2"><circle cx="13" cy="8" r="5"/><circle cx="25" cy="5" r="3.5"/><circle cx="36" cy="8" r="4"/></g>`);
+  item('sponge', 52, 36, `<rect x="2" y="4" width="48" height="32" rx="10" fill="#ffd23f"/><rect x="2" y="26" width="48" height="10" rx="5" fill="#3fbf8f"/><g fill="#e8b400"><circle cx="14" cy="13" r="3.5"/><circle cx="28" cy="11" r="2.5"/><circle cx="38" cy="17" r="3.5"/><circle cx="22" cy="20" r="2"/></g>`);
+  item('brush', 24, 74, `<rect x="9" y="22" width="8" height="52" rx="4" fill="#4aa3ff"/><rect x="7" y="4" width="12" height="22" rx="5" fill="#4aa3ff"/><rect x="0" y="6" width="8" height="16" rx="2" fill="#fff" stroke="#bfe6ff" stroke-width="2"/><path d="M2 6 Q-2 0 6 1 Q10 4 6 6Z" fill="#7ee0c0"/>`);
+  item('showercap', 84, 38, `<path d="M8 34 Q6 2 42 2 Q78 2 76 34Z" fill="#7ec8ff"/><g fill="#fff" opacity=".85"><circle cx="26" cy="16" r="4"/><circle cx="44" cy="10" r="4"/><circle cx="60" cy="20" r="4"/><circle cx="38" cy="26" r="3"/></g><path d="M2 32 Q12 38 22 32 Q32 38 42 32 Q52 38 62 32 Q72 38 82 32 V36 Q42 40 2 36Z" fill="#4aa3ff"/>`, { wear: 14 });
 
   const FOODS = ['apple', 'banana', 'milk', 'cheese', 'carrot', 'juice'];
   const BAKES = ['cake', 'cookie', 'cookie'];
-  const HATS = ['partyhat', 'crown', 'cap', 'bow'];
+  const HATS = ['partyhat', 'crown', 'cap', 'bow', 'tiara', 'flowercrown'];
   const TOYS = ['teddy', 'ball', 'duck', 'book'];
+  const BATH = ['soap', 'sponge', 'brush', 'showercap', 'duck'];
+  const BATH_TOP = 520, FLOAT_Y = 472; // where friends stand in the tub, and where floating toys bob
 
   /* ================= Furniture & decoration ================= */
   // Coordinates are world units: x/y is the top-left corner.
@@ -166,6 +204,23 @@
       svg: `<rect x="30" y="0" width="12" height="60" fill="#8a5a2b"/><rect x="198" y="0" width="12" height="60" fill="#8a5a2b"/><rect x="0" y="2" width="240" height="14" rx="6" fill="#ff9f43"/><rect x="0" y="22" width="240" height="14" rx="6" fill="#ff9f43"/><rect x="0" y="40" width="240" height="16" rx="6" fill="#e8862a"/><rect x="18" y="56" width="14" height="74" rx="4" fill="#8a5a2b"/><rect x="208" y="56" width="14" height="74" rx="4" fill="#8a5a2b"/>` },
     { room: 2, id: 'bush', action: 'bush', x: 2760, y: 470, w: 190, h: 100,
       svg: `<circle cx="50" cy="60" r="42" fill="#4cb85b"/><circle cx="140" cy="60" r="44" fill="#4cb85b"/><circle cx="95" cy="46" r="50" fill="#5cc96b"/><g fill="#ff7eb6"><circle cx="60" cy="40" r="8"/><circle cx="110" cy="26" r="8"/><circle cx="150" cy="52" r="8"/></g><g fill="#ffd23f"><circle cx="90" cy="60" r="7"/><circle cx="40" cy="70" r="7"/><circle cx="130" cy="78" r="7"/></g>` },
+
+    // ---- Bathroom (room 3)
+    { room: 3, deco: true, x: 3400, y: 90, w: 150, h: 150, svg: `<circle cx="75" cy="75" r="74" fill="#fff"/><circle cx="75" cy="75" r="60" fill="#9fd8ff"/><path d="M75 15 V135 M15 75 H135" stroke="#fff" stroke-width="8"/><circle cx="100" cy="48" r="12" fill="#fff6a8"/>` },
+    { room: 3, deco: true, x: 3110, y: 120, w: 140, h: 180, svg: `<ellipse cx="70" cy="90" rx="68" ry="88" fill="#ffd23f"/><ellipse cx="70" cy="90" rx="56" ry="76" fill="#dff4ff"/><path d="M40 60 L64 36 M44 84 L84 44" stroke="#fff" stroke-width="8" stroke-linecap="round"/>` },
+    { room: 3, deco: true, x: 3310, y: 290, w: 110, h: 170, svg: `<rect x="0" y="0" width="110" height="10" rx="5" fill="#b8c4d6"/><rect x="10" y="4" width="90" height="160" rx="10" fill="#ff9fb8"/><rect x="10" y="120" width="90" height="12" fill="#fff"/><rect x="10" y="140" width="90" height="8" fill="#fff"/>` },
+    { room: 3, deco: true, x: 3540, y: 596, w: 300, h: 56, svg: `<rect width="300" height="56" rx="28" fill="#b6a3ff"/><rect x="18" y="10" width="264" height="36" rx="18" fill="#d3c7ff"/>` },
+    { room: 3, id: 'sink', action: 'sink', x: 3080, y: 320, w: 200, h: 240,
+      surfaces: [{ x1: 3086, x2: 3274, top: 360 }],
+      svg: `<rect x="92" y="4" width="16" height="38" rx="6" fill="#b8c4d6"/><path d="M100 10 Q100 0 116 0 H128" stroke="#b8c4d6" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="80" cy="30" r="8" fill="#ff7eb6"/><circle cx="120" cy="30" r="8" fill="#4aa3ff"/><rect y="40" width="200" height="22" rx="8" fill="#fff"/><rect x="6" y="62" width="188" height="170" rx="6" fill="#7ec8ff"/><g class="door"><rect x="14" y="72" width="82" height="150" rx="8" fill="#9fd8ff"/><rect x="104" y="72" width="82" height="150" rx="8" fill="#9fd8ff"/><circle cx="84" cy="146" r="6" fill="#fff"/><circle cx="116" cy="146" r="6" fill="#fff"/></g><rect x="14" y="232" width="20" height="8" fill="#4a90c8"/><rect x="166" y="232" width="20" height="8" fill="#4a90c8"/>` },
+    { room: 3, id: 'tub', action: 'tub', x: 3500, y: 380, w: 400, h: 190,
+      surfaces: [{ x1: 3530, x2: 3870, top: BATH_TOP, tag: 'bath' }],
+      svg: `<rect x="356" y="0" width="16" height="80" rx="7" fill="#b8c4d6"/><path d="M364 12 H330 Q318 12 318 28" stroke="#b8c4d6" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="364" cy="56" r="10" fill="#ff7eb6"/><rect x="12" y="60" width="376" height="130" rx="40" fill="#cdeaff"/>` },
+    // The front of the tub sits in front of friends standing in the water.
+    { room: 3, deco: true, z: 1050, x: 3500, y: 440, w: 400, h: 132,
+      svg: `<path d="M0 22 H400 Q398 104 336 112 H64 Q2 104 0 22Z" fill="#8fd3ff"/><rect x="0" y="12" width="400" height="20" rx="10" fill="#fff"/><g fill="#fff">${[20, 54, 92, 130, 168, 206, 244, 282, 320, 356, 384].map((x, i) => `<circle cx="${x}" cy="${10 - (i % 3) * 3}" r="${12 + (i % 3) * 4}"/>`).join('')}</g><rect x="56" y="110" width="26" height="22" rx="8" fill="#ffd23f"/><rect x="318" y="110" width="26" height="22" rx="8" fill="#ffd23f"/>` },
+    { room: 3, id: 'lamp3', action: 'lamp', x: 3640, y: 0, w: 100, h: 160,
+      svg: `<path d="M50 0 V72" stroke="#5a4a6b" stroke-width="3"/><ellipse class="glow" cx="50" cy="128" rx="54" ry="32" fill="#fff6a8" opacity=".55"/><path d="M18 112 Q50 48 82 112Z" fill="#ff7eb6"/><circle class="bulb" cx="50" cy="114" r="10" fill="#fff6a8"/>` },
   ];
 
   const surfaces = [];
@@ -173,7 +228,7 @@
 
   /* ================= State ================= */
   const ents = [];
-  const rooms = [{ dark: false }, { dark: false }, { dark: false }];
+  const rooms = [{ dark: false }, { dark: false }, { dark: false }, { dark: false }];
   let nextId = 1;
   let scale = 1, offY = 0, camX = 0, camTarget = null;
   const pointers = new Map();
@@ -258,6 +313,9 @@
     ding: () => { tone(1320, 0.5, 'sine', 0.1); tone(1760, 0.4, 'sine', 0.05, null, 0.05); },
     giggle: () => [700, 900, 760, 980].forEach((f, i) => tone(f, 0.07, 'sine', 0.08, f * 1.2, i * 0.07)),
     meow: () => tone(700, 0.35, 'sawtooth', 0.04, 420),
+    pop: () => tone(rand(700, 1000), 0.07, 'sine', 0.13, 1800),
+    splash: () => { tone(500, 0.3, 'triangle', 0.1, 140); for (let i = 0; i < 4; i++) tone(rand(500, 1100), 0.08, 'sine', 0.06, rand(1200, 1800), 0.08 + i * 0.07); },
+    water: () => { for (let i = 0; i < 6; i++) tone(rand(900, 1500), 0.06, 'sine', 0.05, rand(1600, 2200), i * 0.06); },
   };
 
   /* ================= Background music =================
@@ -399,7 +457,7 @@
 
   /* ================= World building ================= */
   function buildWorld() {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < rooms.length; i++) {
       const r = document.createElement('div');
       r.className = `room room-${i}`;
       r.style.left = i * 1000 + 'px';
@@ -409,13 +467,13 @@
     for (const f of FURN) {
       const el = document.createElement('div');
       el.className = (f.deco ? 'deco' : 'furn') + (f.action ? ' tappable' : '') + (f.cls ? ' ' + f.cls : '');
-      Object.assign(el.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px', zIndex: 1 });
+      Object.assign(el.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px', zIndex: f.z || 1 });
       el.innerHTML = svg(f.w, f.h, f.svg);
       if (f.id) { el.dataset.f = f.id; furnById[f.id] = { ...f, el }; }
       for (const s of f.surfaces || []) surfaces.push(s);
       world.appendChild(el);
     }
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < rooms.length; i++) {
       const s = document.createElement('div');
       s.className = 'shade' + (i === 2 ? ' garden' : '');
       s.style.left = i * 1000 + 'px';
@@ -454,6 +512,7 @@
   function zOf(e) {
     if (e.drag) return 100000;
     if (e.attachedTo) { const p = byId(e.attachedTo); return p ? zOf(p) + 1 : 10; }
+    if (e.tag === 'bath' && !e.a.char && !e.falling) return 1060; // floating in front of the water
     return Math.round(e.y) * 2 + (e.a.char ? 0 : 1);
   }
 
@@ -483,6 +542,26 @@
     setTimeout(() => d.remove(), 1150);
   }
 
+  // Soap bubbles float up from the bath and pop when tapped.
+  function bubble(x, y) {
+    if (world.querySelectorAll('.bubble').length >= 30) return;
+    const b = document.createElement('div');
+    const size = rand(28, 64);
+    b.className = 'bubble';
+    Object.assign(b.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' });
+    b.style.setProperty('--dx', rand(-80, 80).toFixed(0) + 'px');
+    b.style.animationDuration = rand(4, 7).toFixed(1) + 's';
+    b.addEventListener('animationend', () => b.remove());
+    world.appendChild(b);
+  }
+  function popBubble(b) {
+    if (b.classList.contains('popped')) return;
+    b.classList.add('popped');
+    sfx.pop();
+    setTimeout(() => b.remove(), 200);
+  }
+  const bubbles = (n, x1, x2, y) => { for (let i = 0; i < n; i++) setTimeout(() => bubble(rand(x1, x2), y + rand(-10, 10)), i * 120); };
+
   function spawn(kind, x, y, vx, vy) {
     const e = makeEnt(kind, x, y);
     e.vx = vx; e.vy = vy;
@@ -506,7 +585,11 @@
     e.falling = false; e.vx = 0; e.vy = 0;
     e.tag = tag || null;
     if (e.a.char) e.el.classList.toggle('sleep', e.tag === 'bed');
-    if (!quiet) { bump(e.el, 'land', 320); sfx.land(); }
+    if (e.tag === 'bath') {
+      if (!e.a.char) e.y = FLOAT_Y; // toys float on top of the water
+      if (!quiet) { sfx.splash(); bubbles(e.a.char ? 6 : 3, e.x - 60, e.x + 60, 450); }
+    }
+    if (!quiet) { bump(e.el, 'land', 320); if (e.tag !== 'bath') sfx.land(); }
   }
 
   function settle(e) {
@@ -590,6 +673,7 @@
     furnById.lamp0.el.classList.toggle('off', rooms[0].dark);
     furnById.lamp1.el.classList.toggle('off', rooms[1].dark);
     furnById.sun.el.classList.toggle('off', rooms[2].dark);
+    furnById.lamp3.el.classList.toggle('off', rooms[3].dark);
   }
 
   const ACTIONS = {
@@ -605,6 +689,8 @@
     sun() { toggleDark(2); sfx.sparkle(); },
     tree() { spawn('apple', 2220 + rand(-100, 100), 300, 0, 0); },
     bush() { spawn('flower', 2855 + rand(-40, 40), 520, rand(-6, 6), rand(-14, -10)); sfx.spawn(); },
+    sink(f) { bump(f.el, 'open', 700); spawn(pick(BATH), 3180, 520, rand(-6, 6), rand(-15, -11)); sfx.spawn(); },
+    tub() { sfx.water(); bubbles(8, 3540, 3860, 450); },
   };
 
   function tapFurniture(id) {
@@ -623,9 +709,9 @@
   function applyCam() {
     world.style.transform = `translate(${(-camX * scale).toFixed(1)}px,${offY.toFixed(1)}px) scale(${scale})`;
   }
-  const currentRoom = () => clamp(Math.round((camX + viewW() / 2 - 500) / 1000), 0, 2);
+  const currentRoom = () => clamp(Math.round((camX + viewW() / 2 - 500) / 1000), 0, rooms.length - 1);
   function goRoom(i) {
-    i = clamp(i, 0, 2);
+    i = clamp(i, 0, rooms.length - 1);
     camTarget = i * 1000 + 500 - viewW() / 2;
     audio();
     sfx.click();
@@ -657,12 +743,14 @@
 
   stage.addEventListener('pointerdown', (ev) => {
     audio();
+    const bub = ev.target.closest('.bubble');
+    if (bub) { popBubble(bub); return; }
     const p = toWorld(ev.clientX, ev.clientY);
     const entEl = ev.target.closest('.ent');
     const e = entEl && byId(entEl.dataset.id);
     if (e && !e.drag && !e.el.classList.contains('gone')) {
       if (e.attachedTo) { e.attachedTo = null; e.slot = null; }
-      e.drag = true; e.falling = false; e.vx = e.vy = 0;
+      e.drag = true; e.falling = false; e.vx = e.vy = 0; e.tag = null;
       e.el.classList.add('dragging');
       e.el.classList.remove('sleep');
       sfx.pick();
@@ -745,6 +833,7 @@
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 1,
+        friends2: true,
         dark: rooms.map((r) => r.dark),
         cam: Math.round(camX),
         ents: ents.map((e) => ({
@@ -755,6 +844,12 @@
       }));
     } catch (_) { /* storage blocked: the game still works, it just won't remember */ }
   }
+  // Friends in the bath make bubbles now and then.
+  setInterval(() => {
+    if (document.hidden) return;
+    for (const e of ents) if (e.a.char && e.tag === 'bath' && !e.drag && Math.random() < 0.6) bubble(e.x + rand(-50, 50), 440);
+  }, 1300);
+
   let saveTimer = 0;
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
   setInterval(save, 4000);
@@ -776,6 +871,7 @@
       const e = byId(d.id);
       if (e && d.a && byId(d.a)) { e.attachedTo = d.a; e.slot = d.s; }
     }
+    if (!data.friends2) addNewFriends();
     (data.dark || []).forEach((v, i) => { if (rooms[i]) rooms[i].dark = !!v; });
     if (typeof data.cam === 'number') camX = data.cam;
     return ents.some((e) => e.a.char);
@@ -794,10 +890,22 @@
     put('milk', 1790, 440);
     put('cookie', 1860, 440);
     put('kid-bo', 2560, 620);
-    put('duck', 2720, 660);
+    put('duck', 3700, FLOAT_Y, 'bath');
     const hat = put('crown', 0, 0);
     hat.attachedTo = byId(1).id; // Pip starts with a crown
     hat.slot = 'head';
+    put('soap', 3245, 360);
+    addNewFriends();
+  }
+
+  // The brothers and princesses joined later, so towns saved before then get them too.
+  function addNewFriends() {
+    const wear = (who, kind) => { const h = makeEnt(kind, 0, 0); h.attachedTo = who.id; h.slot = 'head'; };
+    makeEnt('kid-rafi', 1330, 650);
+    makeEnt('kid-teo', 2420, 645);
+    wear(makeEnt('kid-lila', 2930, 640), 'tiara');
+    wear(makeEnt('kid-nell', 3440, 650), 'flowercrown');
+    wear(makeEnt('kid-suri', 950, 655), 'tiara');
   }
 
   function resetAll() {
@@ -871,11 +979,13 @@
     { art: ['kid-bo', '💤'], title: 'Bedtime',
       text: 'Put a friend on the bed and they fall asleep. Pick them up to wake them.' },
     { art: ['👆', 'partyhat', 'cheese', 'ball', 'cake'], title: 'Tap to find surprises',
-      text: 'Tap the wardrobe, toy box, fridge and oven to make new things pop out. In the garden, tap the apple tree and the flower bush.' },
+      text: 'Tap the wardrobe, toy box, fridge, oven and bathroom sink to make new things pop out. In the garden, tap the apple tree and the flower bush.' },
+    { art: ['kid-juno', '➜', '🛁', 'duck'], title: 'Bath time',
+      text: 'Put a friend in the bath. Tap the tub for bubbles, then tap the bubbles to pop them!' },
     { art: ['💡', '☀️', '🌙'], title: 'Day and night',
       text: 'Tap a lamp to turn the lights off and on. Tap the sun in the garden to make it night.' },
-    { art: ['‹', '🛏️', '🍳', '🌳', '›'], title: 'Visit every room',
-      text: 'Swipe the background, or tap the arrows and room buttons, to visit the bedroom, kitchen and garden.' },
+    { art: ['‹', '🛏️', '🍳', '🌳', '🛁', '›'], title: 'Visit every room',
+      text: 'Swipe the background, or tap the arrows and room buttons, to visit the bedroom, kitchen, garden and bathroom.' },
     { art: ['🎵', '🔊', '↺'], title: 'Handy buttons',
       text: '🎵 turns the music on or off. 🔊 turns all sounds on or off. ↺ starts the town over. Your town saves itself, so come back anytime!' },
   ];
@@ -896,7 +1006,7 @@
   const fitRows = () => { fitRow($('#introFriends')); fitRow($('#stepArt')); };
   addEventListener('resize', fitRows);
 
-  $('#introFriends').innerHTML = ['kid-juno', 'kid-mo', 'kid-pip', 'cat', 'kid-bo'].map((k) => artHTML(k)).join('');
+  $('#introFriends').innerHTML = ['kid-lila', 'kid-juno', 'kid-mo', 'kid-pip', 'cat', 'kid-bo', 'kid-nell'].map((k) => artHTML(k)).join('');
   requestAnimationFrame(fitRows);
 
   const dots = $('#stepDots');

@@ -9,8 +9,8 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
 (async () => {
   let browser;
   try { browser = await chromium.launch({ channel: 'msedge' }); } catch (_) { browser = await chromium.launch(); }
-  // 3000 x 700 shows the whole world at scale 1, so every room is on screen.
-  const ctx = await browser.newContext({ viewport: { width: 3000, height: 700 } });
+  // 4000 x 700 shows the whole world at scale 1, so every room is on screen.
+  const ctx = await browser.newContext({ viewport: { width: 4000, height: 700 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -37,7 +37,7 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   check('guide starts the game', await page.evaluate(() => document.getElementById('intro').hidden && document.getElementById('howto').hidden));
 
   const ents = await page.locator('.ent').count();
-  check('default town has 13 things', ents === 13, `found ${ents}`);
+  check('default town has 22 things', ents === 22, `found ${ents}`);
 
   // Feed the apple (id 8) to Mo (id 7): drop it on Mo's mouth.
   const apple = await box('.ent[data-id="8"]'), mo = await box('.ent[data-id="7"]');
@@ -56,6 +56,24 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   await page.mouse.click(fridge.x + fridge.width / 2, fridge.y + fridge.height * 0.7);
   await page.waitForTimeout(400);
   check('fridge spawns food', (await page.locator('.item').count()) === before + 1);
+
+  // Bathroom: the sink makes bath things, the tub makes bubbles, and tapping a bubble pops it.
+  const beforeSink = await page.locator('.item').count();
+  const sink = await box('[data-f="sink"]');
+  await page.mouse.click(sink.x + sink.width / 2, sink.y + sink.height * 0.6);
+  await page.waitForTimeout(400);
+  check('sink spawns a bath thing', (await page.locator('.item').count()) === beforeSink + 1);
+  const tub = await box('[data-f="tub"]');
+  await page.mouse.click(tub.x + tub.width * 0.9, tub.y + tub.height * 0.15);
+  await page.waitForTimeout(1300);
+  const nBub = await page.locator('.bubble').count();
+  check('tub makes bubbles', nBub > 0, `${nBub} bubbles`);
+  const bub = await box('.bubble >> nth=0');
+  if (bub) {
+    await page.mouse.click(bub.x + bub.width / 2, bub.y + bub.height / 2);
+    await page.waitForTimeout(50);
+    check('tapping a bubble pops it', (await page.locator('.bubble.popped').count()) > 0);
+  } else check('tapping a bubble pops it', false, 'no bubble');
 
   // The bedroom lamp turns the lights off.
   const lamp = await box('[data-f="lamp0"]');

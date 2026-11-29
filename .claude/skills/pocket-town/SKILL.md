@@ -6,7 +6,7 @@ description: How to change, test and publish Pocket Town, the pretend-play PWA g
 # Pocket Town
 
 A pretend-play sandbox for young kids (the same genre as Toca Boca, with all-original content).
-There are three rooms side by side: a bedroom, a kitchen and a garden. Friends and things can be
+There are four rooms side by side: a bedroom, a kitchen, a garden and a bathroom. Friends and things can be
 dragged around, fed, dressed up and put to bed, and tapping furniture makes surprises pop out.
 It is plain HTML, CSS and JS with no build step and no dependencies, installable and offline-ready.
 
@@ -51,7 +51,7 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 
 ## Core concepts
 
-- **World**: 3000 × 700 units, with room *i* at x = i·1000. The view scales to the screen height (portrait uses a smaller scale).
+- **World**: 4000 × 700 units, with room *i* at x = i·1000 (0 bedroom, 1 kitchen, 2 garden, 3 bathroom). Adding a room means: `W`, `#world` width in CSS, an entry in `rooms`, a `.room-N` style, a dot button, a lamp in `applyRooms`, and the smoke test's viewport width. The view scales to the screen height (portrait uses a smaller scale).
 - **Entity position = bottom-centre** `(x, y)`. The walkable floor is the band `FLOOR_MIN..FLOOR_MAX` (565–685); y gives depth.
 - **Surfaces** are `{x1, x2, top, tag?}` in world coordinates. Dropped things fall onto the highest surface below them, or to the floor. A surface tagged `'bed'` puts characters to sleep.
 - **Z-order** = `y * 2` (characters below items at the same y). Attached items sit at the parent's z + 1, and anything being dragged goes on top. Night shades are `z-index: 60000`.
@@ -61,7 +61,8 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
   - Dropping anything near the hand makes the character hold it.
 - **Item cap**: `MAX_ITEMS` (45). The oldest loose item disappears when a spawn goes over the cap.
 - **Save**: `localStorage['pocket-town-save-v1']` holds `{v:1, dark, cam, ents:[{id,k,x,y,a,s,t}]}`. Unknown kinds are skipped on load. If you rename or remove a kind, or change the save shape, bump the key (or migrate) so old saves don't break.
-- **Default town** (`setupDefault`): ids 1 pip, 2 juno (asleep in bed), 3 cat, 4 teddy, 5 book, 6 ball, 7 mo, 8 apple, 9 milk, 10 cookie, 11 bo, 12 duck, 13 crown (on Pip's head). The smoke test relies on these, so update it if you change them.
+- **Bath**: the tub's surface is tagged `'bath'` (top `BATH_TOP`). Friends stand in it behind the tub-front deco (`z: 1050`, a fixed z-index for decorations); items float at `FLOAT_Y` in front of it (z 1060). Bathing friends make `.bubble` elements now and then; tapping a bubble pops it (checked first in `pointerdown`).
+- **Default town** (`setupDefault`): ids 1 pip, 2 juno (asleep in bed), 3 cat, 4 teddy, 5 book, 6 ball, 7 mo, 8 apple, 9 milk, 10 cookie, 11 bo, 12 duck (floating in the bath), 13 crown (on Pip's head), 14 soap (on the sink), then `addNewFriends()`: 15 rafi, 16 teo, 17 lila + 18 tiara, 19 nell + 20 flowercrown, 21 suri + 22 tiara. Saves without the `friends2` flag get `addNewFriends()` on load. Princesses are `PEOPLE` entries with `dress`/`trim` (plus optional `dots`/`sash`) instead of `shirt`/`pants`; hair styles now include `spiky` and `long`. The smoke test relies on these, so update it if you change them.
 
 ## Recipes
 

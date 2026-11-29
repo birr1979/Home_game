@@ -19,7 +19,7 @@ html, body {
 #world {
   position: absolute;
   left: 0; top: 0;
-  width: 3000px; height: 700px;
+  width: 4000px; height: 700px;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -51,6 +51,17 @@ html, body {
 
 .room-2 { background: linear-gradient(#86cfff, #dff4ff 75%); }
 .room-2 .floor { top: 520px; background: linear-gradient(#86d870, #5cb85c); border-top: 8px solid #6fcb5d; }
+
+.room-3 {
+  background:
+    linear-gradient(#c4e6fa 3px, transparent 3px) 0 0 / 60px 60px,
+    linear-gradient(90deg, #c4e6fa 3px, transparent 3px) 0 0 / 60px 60px,
+    #e6f6ff;
+}
+.room-3 .floor {
+  border-top: 12px solid #fff;
+  background: conic-gradient(#fff 25%, #b8ead8 0 50%, #fff 0 75%, #b8ead8 0) 0 0 / 70px 70px;
+}
 
 /* ---------- Things in the world ---------- */
 .ent, .furn, .deco, .fx { position: absolute; left: 0; top: 0; }
@@ -136,6 +147,22 @@ html, body {
   animation: floatup 1.1s ease-out forwards;
 }
 @keyframes floatup { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); } 100% { transform: translate(-50%, -70px) scale(1); opacity: 0; } }
+
+/* Soap bubbles: tap to pop */
+.bubble {
+  position: absolute; z-index: 59000; border-radius: 50%; cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, .9);
+  background: radial-gradient(circle at 32% 30%, #fff 0 14%, rgba(255, 255, 255, .25) 22%, rgba(180, 225, 255, .3) 65%, rgba(255, 190, 235, .55) 100%);
+  animation: rise 5s ease-in forwards;
+}
+@keyframes rise {
+  0% { transform: translate(-50%, 0) scale(.2); opacity: 0; }
+  10% { transform: translate(-50%, -20px) scale(1); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), -420px) scale(1.1); opacity: 0; }
+}
+.bubble.popped { animation: popbub .2s ease-out forwards; pointer-events: none; }
+@keyframes popbub { to { transform: translate(-50%, -20px) scale(1.6); opacity: 0; } }
 
 /* ---------- UI ---------- */
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
