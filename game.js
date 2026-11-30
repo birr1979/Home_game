@@ -1,11 +1,11 @@
 'use strict';
 /*
  * Pocket Town: a pretend-play sandbox.
- * The world is 5000 x 700 units, five 1000-unit rooms side by side.
+ * The world is 6000 x 700 units, six 1000-unit rooms side by side.
  * Every entity is positioned by its bottom-centre point (x, y).
  */
 (() => {
-  const W = 5000, H = 700;
+  const W = 6000, H = 700;
   const FLOOR_MIN = 565, FLOOR_MAX = 685;   // the walkable floor band (gives depth)
   const GRAV = 1.3, MAX_ITEMS = 45;
   const SAVE_KEY = 'pocket-town-save-v1';
@@ -195,6 +195,25 @@
     : BAKES.includes(kind) ? ['oven', 1]
     : BATH.includes(kind) ? ['sink', 1] : null;
   const MARKET = { produce: ['apple', 'banana', 'carrot'], cooler: ['milk', 'cheese', 'juice'], goods: ['flour', 'flour', 'soap', 'sponge', 'brush', 'showercap'] };
+  const MARKET_KINDS = [...new Set(Object.values(MARKET).flat())]; // everything the market sells has a price
+  const MONEY_MAX = 9999;
+
+  // School chalkboards: the English alphabet and the 34 base letters of the Amharic (Ge'ez) alphabet.
+  const ABC_ROWS = ['ABCDEFG', 'HIJKLMN', 'OPQRSTU', 'VWXYZ'];
+  const FIDEL_ROWS = ['ሀለሐመሠረሰሸቀ', 'በቨተቸኀነኘአከ', 'ኸወዐዘዠየደጀ', 'ገጠጨጰጸፀፈፐ'];
+  const CHALK = ['#ffffff', '#ffd8e8', '#fff6a8', '#c8f0ff', '#d8ffd0'];
+  const LATIN_FONT = "system-ui, 'Segoe UI', Roboto, sans-serif";
+  const ETHIOPIC_FONT = "Nyala, Ebrima, Kefa, 'Noto Sans Ethiopic', 'Abyssinica SIL', sans-serif";
+  function boardSVG(rows, gap, size, font) {
+    const ys = [76, 136, 196, 256];
+    const letters = rows.map((row, r) => [...row].map((ch, i) => {
+      const x = 220 + (i - (row.length - 1) / 2) * gap;
+      return `<text class="ltr" x="${x}" y="${ys[r]}" text-anchor="middle" font-size="${size}" font-weight="700" font-family="${font}" fill="${CHALK[(r * 3 + i) % CHALK.length]}">${ch}</text>`;
+    }).join('')).join('');
+    return `<rect width="440" height="290" rx="14" fill="#b5763c"/><rect x="14" y="14" width="412" height="262" rx="6" fill="#2f5d4a"/>${letters}
+      <rect x="10" y="280" width="420" height="16" rx="6" fill="#9a6232"/><rect x="60" y="273" width="26" height="8" rx="3" fill="#fff"/><rect x="100" y="274" width="20" height="7" rx="3" fill="#ffd8e8"/><rect x="330" y="271" width="44" height="14" rx="4" fill="#ffd23f"/>`;
+  }
+  const DESK = `<rect width="160" height="16" rx="6" fill="#ff9f43"/><rect x="12" y="16" width="12" height="94" rx="4" fill="#b5651d"/><rect x="136" y="16" width="12" height="94" rx="4" fill="#b5651d"/><rect x="24" y="44" width="112" height="10" rx="4" fill="#e8862a"/>`;
   const BATH_TOP = 520, FLOAT_Y = 472; // where friends stand in the tub, and where floating toys bob
 
   /* ================= Furniture & decoration ================= */
@@ -305,6 +324,13 @@
     // The front of the counter sits in front of the cashier.
     { room: 4, deco: true, z: 1140, x: 4650, y: 440, w: 300, h: 130,
       svg: `<rect width="300" height="130" rx="10" fill="#7b5cff"/><rect width="300" height="16" rx="8" fill="#b6a3ff"/><rect x="20" y="36" width="260" height="70" rx="10" fill="#9b7bff"/><path d="M60 70 h30 l8 20 h50 l10 -16 h-62" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="104" cy="98" r="5" fill="#fff"/><circle cx="144" cy="98" r="5" fill="#fff"/>` },
+    // ---- School (room 5): two chalkboards and desks. Being here earns $1 a second.
+    { room: 5, id: 'abc', action: 'board', x: 5040, y: 70, w: 440, h: 300, svg: boardSVG(ABC_ROWS, 54, 50, LATIN_FONT) },
+    { room: 5, id: 'fidel', action: 'board', x: 5520, y: 70, w: 440, h: 300, svg: boardSVG(FIDEL_ROWS, 44, 40, ETHIOPIC_FONT) },
+    { room: 5, id: 'desk1', x: 5110, y: 460, w: 160, h: 110, surfaces: [{ x1: 5114, x2: 5266, top: 460 }], svg: DESK },
+    { room: 5, id: 'desk2', x: 5420, y: 460, w: 160, h: 110, surfaces: [{ x1: 5424, x2: 5576, top: 460 }], svg: DESK },
+    { room: 5, id: 'desk3', x: 5730, y: 460, w: 160, h: 110, surfaces: [{ x1: 5734, x2: 5886, top: 460 }], svg: DESK },
+
     { room: 4, id: 'lamp4', action: 'lamp', x: 4170, y: 0, w: 100, h: 160,
       svg: `<path d="M50 0 V72" stroke="#5a4a6b" stroke-width="3"/><ellipse class="glow" cx="50" cy="128" rx="54" ry="32" fill="#fff6a8" opacity=".55"/><path d="M18 112 Q50 48 82 112Z" fill="#ff9f43"/><circle class="bulb" cx="50" cy="114" r="10" fill="#fff6a8"/>` },
   ];
@@ -314,7 +340,11 @@
 
   /* ================= State ================= */
   const ents = [];
-  const rooms = [{ dark: false }, { dark: false }, { dark: false }, { dark: false }, { dark: false }];
+  const rooms = [{ dark: false }, { dark: false }, { dark: false }, { dark: false }, { dark: false }, { dark: false }];
+  let money = 0;
+  const prices = {};
+  const rollPrices = () => { for (const k of MARKET_KINDS) prices[k] = 1 + Math.floor(Math.random() * 9); }; // $1 to $9
+  rollPrices();
   const stock = {};
   const resetStock = () => { for (const k in STOCK) stock[k] = STOCK[k].start; };
   resetStock();
@@ -637,6 +667,12 @@
     }
     renderHats();
     renderHooks();
+    const pb = document.createElement('div');
+    pb.className = 'priceboard';
+    pb.id = 'priceboard';
+    Object.assign(pb.style, { left: '4660px', top: '130px', width: '320px', height: '210px' }); // low enough to clear the corner buttons
+    world.appendChild(pb);
+    renderPrices();
     for (const [k, s] of Object.entries(STOCK)) {
       const b = document.createElement('div');
       b.className = 'badge';
@@ -865,10 +901,30 @@
     sfx.empty();
     return false;
   }
-  // Dropping a market item on the scanner puts it in the bag and fills up the supply at home.
+  // Money (earned at school) shows in the corner.
+  function showMoney() { $('#money b').textContent = money; }
+  // The market's price board lists every item with its price.
+  function renderPrices() {
+    $('#priceboard').innerHTML = MARKET_KINDS.map((k) => `<div class="pr"><span class="pi">${ART[k].svg}</span><b>$${prices[k]}</b></div>`).join('');
+  }
+
+  // Dropping a market item on the scanner: if there's enough money, pay for it,
+  // put it in the bag and fill up the supply at home. If not, it hops back off.
   function checkout(e) {
     const r = restocks(e.kind);
-    if (!r) return false;
+    if (!r || !(e.kind in prices)) return false;
+    const price = prices[e.kind];
+    if (money < price) {
+      e.falling = true; e.vy = -10; e.vx = -9; e.tag = null;
+      e.floorY = rand(FLOOR_MIN + 10, FLOOR_MIN + 50);
+      fx(e.x, e.y - e.a.h - 10, `$${price}`, '#ff5d5d');
+      bump($('#money'), 'shake', 500);
+      sfx.empty();
+      return true;
+    }
+    money -= price;
+    showMoney();
+    fx(4970, 320, `-$${price}`, '#ff5d5d');
     const [k, n] = r;
     stock[k] = Math.min(STOCK_MAX, stock[k] + n);
     showStock(k);
@@ -932,6 +988,13 @@
     bush() { spawn('flower', 2855 + rand(-40, 40), 520, rand(-6, 6), rand(-14, -10)); sfx.spawn(); },
     shop(f) { bump(f.el, 'open', 600); spawn(pick(MARKET[f.shop]), f.x + f.w / 2 + rand(-40, 40), f.y + 120, rand(-6, 6), rand(-12, -8)); sfx.spawn(); },
     register() { sfx.kaching(); fx(4818, 360, '🪙'); },
+    // Tapping a chalkboard makes one of its letters light up.
+    board(f) {
+      const l = pick([...f.el.querySelectorAll('.ltr')]);
+      l.classList.add('lit');
+      setTimeout(() => l.classList.remove('lit'), 900);
+      sfx.sparkle();
+    },
     sink(f) { bump(f.el, 'open', 700); if (!take('sink')) return; spawn(pick(BATH), 3180, 520, rand(-6, 6), rand(-15, -11)); sfx.spawn(); },
     tub() { sfx.water(); bubbles(8, 3540, 3860, 450); },
   };
@@ -1082,6 +1145,8 @@
         stock,
         hooks,
         hats: hatSlots,
+        money,
+        prices,
         dark: rooms.map((r) => r.dark),
         cam: Math.round(camX),
         ents: ents.map((e) => ({
@@ -1123,6 +1188,11 @@
     if (!data.friends2) addNewFriends();
     if (!data.market) addCashier();
     for (const e of ents) if (e.a.fixed) { e.x = GUS_SPOT.x; e.y = GUS_SPOT.y; e.tag = null; } // back to the till
+    if (typeof data.money === 'number') money = clamp(Math.floor(data.money), 0, MONEY_MAX);
+    if (data.prices && MARKET_KINDS.every((k) => Number.isInteger(data.prices[k]) && data.prices[k] >= 1 && data.prices[k] <= 99)) {
+      for (const k of MARKET_KINDS) prices[k] = data.prices[k];
+      renderPrices();
+    }
     if (Array.isArray(data.hats) && data.hats.length === HATS_START.length && data.hats.every(validHat)) {
       hatSlots = [...data.hats];
       renderHats();
@@ -1185,6 +1255,10 @@
     hatSlots = [...HATS_START];
     renderHats();
     setWardrobe(false);
+    money = 0;
+    showMoney();
+    rollPrices();
+    renderPrices();
     setupDefault();
     applyRooms();
     goRoom(0);
@@ -1256,12 +1330,14 @@
       text: 'Tap the wardrobe, toy box, fridge, oven and bathroom sink to make new things pop out. In the garden, tap the apple tree and the flower bush.' },
     { art: ['kid-juno', '➜', '🛁', 'duck'], title: 'Bath time',
       text: 'Put a friend in the bath. Tap the tub for bubbles, then tap the bubbles to pop them!' },
+    { art: ['🏫', '➜', '💵'], title: 'Earn money at school',
+      text: 'Visit the school to learn the ABCs and the Amharic letters. You earn $1 for every second you stay there!' },
     { art: ['milk', '🛒', '➜', 'kid-gus'], title: 'Go shopping',
-      text: 'The fridge, oven and sink can run out. A red 🛒 means empty! At the market, tap the shelves, then drop things on the scanner to fill up at home.' },
+      text: 'The fridge, oven and sink can run out. A red 🛒 means empty! At the market, tap the shelves, then drop things on the scanner to pay and fill up at home. The board shows the prices.' },
     { art: ['💡', '☀️', '🌙'], title: 'Day and night',
       text: 'Tap a lamp to turn the lights off and on. Tap the sun in the garden to make it night.' },
-    { art: ['‹', '🛏️', '🍳', '🌳', '🛁', '🛒', '›'], title: 'Visit every room',
-      text: 'Swipe the background, or tap the arrows and room buttons, to visit the bedroom, kitchen, garden, bathroom and market.' },
+    { art: ['‹', '🛏️', '🍳', '🌳', '🛁', '🛒', '🏫', '›'], title: 'Visit every room',
+      text: 'Swipe the background, or tap the arrows and room buttons, to visit the bedroom, kitchen, garden, bathroom, market and school.' },
     { art: ['🎵', '🔊', '↺'], title: 'Handy buttons',
       text: '🎵 turns the music on or off. 🔊 turns all sounds on or off. ↺ starts the town over. Your town saves itself, so come back anytime!' },
   ];
@@ -1354,6 +1430,16 @@
   for (const e of ents) if (e.attachedTo) follow(e);
   applyRooms();
   showAllStock();
+  showMoney();
+  // Being in the school earns $1 every second (only while playing and the school is on screen).
+  setInterval(() => {
+    if (!started || document.hidden || !howto.hidden || currentRoom() !== 5 || money >= MONEY_MAX) return;
+    money++;
+    showMoney();
+    bump($('#money'), 'grow', 400);
+    fx(5500 + rand(-380, 380), rand(400, 470), '+$1', '#3fbf8f');
+    tone(1600, 0.06, 'sine', 0.04);
+  }, 1000);
   showMute();
   showMusic();
   resize();

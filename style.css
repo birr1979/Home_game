@@ -19,7 +19,7 @@ html, body {
 #world {
   position: absolute;
   left: 0; top: 0;
-  width: 5000px; height: 700px;
+  width: 6000px; height: 700px;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -70,6 +70,16 @@ html, body {
 .room-4 .floor {
   border-top: 12px solid #fff;
   background: conic-gradient(#eef1f6 25%, #d9dfe8 0 50%, #eef1f6 0 75%, #d9dfe8 0) 0 0 / 80px 80px;
+}
+
+.room-5 {
+  background:
+    linear-gradient(#cfe3ff 0 0) 0 380px / 100% 160px no-repeat,
+    #eef5ff;
+}
+.room-5 .floor {
+  border-top: 12px solid #a7c4ec;
+  background: repeating-linear-gradient(90deg, #e8c08a 0 98px, #d6a96e 98px 102px);
 }
 
 /* ---------- Things in the world ---------- */
@@ -182,6 +192,20 @@ html, body {
 .furn.scan .beam { opacity: .5; }
 .furn.scan .laser { fill: #fff; }
 
+/* Chalkboard letters light up when tapped */
+.furn .ltr { transition: fill .2s; }
+.furn .ltr.lit { fill: #ffd23f; stroke: #fff6a8; stroke-width: 2px; }
+
+/* Market price board */
+.priceboard {
+  position: absolute; z-index: 1; pointer-events: none;
+  display: grid; grid-template-columns: 1fr 1fr 1fr; grid-auto-rows: 1fr; gap: 2px 6px;
+  padding: 6px 10px; border: 10px solid #b5763c; border-radius: 14px; background: #2f5d4a;
+}
+.pr { display: flex; align-items: center; gap: 4px; color: #fff; font: 900 24px/1 system-ui, sans-serif; }
+.pi { display: flex; align-items: center; justify-content: center; width: 36px; height: 34px; }
+.pi svg { width: 100%; height: 100%; }
+
 /* Soap bubbles: tap to pop */
 .bubble {
   position: absolute; z-index: 59000; border-radius: 50%; cursor: pointer;
@@ -226,6 +250,13 @@ html, body {
 }
 .dot { width: 48px; height: 48px; font-size: 22px; opacity: .7; }
 .dot.active { opacity: 1; background: #fff; outline: 3px solid #7b5cff; }
+#money {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+  padding: 10px 16px; border-radius: 999px; background: #fff; color: #2a9a70;
+  font: 900 22px/1 system-ui, sans-serif; box-shadow: 0 4px 0 rgba(0, 0, 0, .18);
+}
+#money.grow { animation: growb .4s ease-out; }
+#money.shake { animation: shakeb .45s; }
 #tools {
   position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   display: flex; gap: 8px;

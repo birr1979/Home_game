@@ -9,8 +9,8 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
 (async () => {
   let browser;
   try { browser = await chromium.launch({ channel: 'msedge' }); } catch (_) { browser = await chromium.launch(); }
-  // 5000 x 700 shows the whole world at scale 1, so every room is on screen.
-  const ctx = await browser.newContext({ viewport: { width: 5000, height: 700 } });
+  // 6000 x 700 shows the whole world at scale 1, so every room is on screen.
+  const ctx = await browser.newContext({ viewport: { width: 6000, height: 700 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -66,20 +66,38 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   check('fridge runs out', (await page.locator('.item').count()) === fullCount
     && await page.evaluate(() => document.getElementById('stock-fridge').classList.contains('empty')));
 
-  // Market: take milk from the cooler and drop it on the scanner; the fridge fills up again.
-  const cooler = await box('[data-f="cooler"]');
-  await page.mouse.click(cooler.x + cooler.width / 2, cooler.y + cooler.height * 0.5);
-  await page.waitForTimeout(1200);
-  const bought = page.locator('.item').last();
-  const bb = await bought.boundingBox();
-  const till = await box('[data-f="checkout"]');
-  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(till.x + till.width * 0.23, till.y + 15, { steps: 8 });
-  await page.mouse.up();
-  await page.waitForTimeout(1200);
+  // Market: take something from the cooler and drop it on the scanner.
+  const shopOnce = async () => {
+    const cooler = await box('[data-f="cooler"]');
+    await page.mouse.click(cooler.x + cooler.width / 2, cooler.y + cooler.height * 0.5);
+    await page.waitForTimeout(1200);
+    const bb = await page.locator('.item').last().boundingBox();
+    const till = await box('[data-f="checkout"]');
+    await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(till.x + till.width * 0.23, till.y + 15, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+  };
+  check('price board lists 11 items', (await page.locator('#priceboard .pr').count()) === 11);
+  // With $0 the item can't be bought: the fridge stays empty.
+  await shopOnce();
+  check('can\'t buy without money', (await page.textContent('#stock-fridge')) === '🛒');
+  // Give the town $100 (as if earned at school), reload, and buy again.
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('pocket-town-save-v1'));
+    d.money = 100;
+    localStorage.setItem('pocket-town-save-v1', JSON.stringify(d));
+    Storage.prototype.setItem = () => {}; // stop the page saving over it while it unloads
+  });
+  await page.reload();
+  await page.click('#playBtn', { force: true });
+  await page.waitForTimeout(800);
+  await shopOnce();
   const fridgeNow = await page.textContent('#stock-fridge');
-  check('scanning at the market refills the fridge', fridgeNow === '1', `fridge shows ${fridgeNow}`);
+  const left = +(await page.textContent('#money b'));
+  check('paying at the market refills the fridge', fridgeNow === '1' && left < 100 && left >= 91, `fridge ${fridgeNow}, $${left} left`);
 
   // Wardrobe: tapping opens the doors; tapping a hanger swaps outfits with the nearest friend (Pip).
   const ward = await box('[data-f="wardrobe"]');
@@ -155,6 +173,23 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   // Saving.
   await page.waitForTimeout(600);
   check('town is saved', await page.evaluate(() => !!localStorage.getItem('pocket-town-save-v1')));
+
+  // School: both chalkboards have all their letters, and staying there earns $1 a second.
+  {
+    const sctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const sp = await sctx.newPage();
+    sp.on('pageerror', (e) => errors.push(e.message));
+    await sp.goto(target, { waitUntil: 'load' });
+    await sp.click('#playBtn', { force: true });
+    await sp.waitForTimeout(600);
+    const abc = await sp.locator('[data-f="abc"] .ltr').count(), fidel = await sp.locator('[data-f="fidel"] .ltr').count();
+    check('chalkboards show A-Z and 34 Amharic letters', abc === 26 && fidel === 34, `${abc} + ${fidel}`);
+    await sp.click('.dot[data-room="5"]');
+    await sp.waitForTimeout(3600);
+    const earned = +(await sp.textContent('#money b'));
+    check('school earns money', earned >= 2 && earned <= 4, `$${earned}`);
+    await sctx.close();
+  }
 
   // Service worker cache version (http/https only).
   if (/^https?:/.test(target)) {
