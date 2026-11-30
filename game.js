@@ -98,6 +98,7 @@
       slots: { head: { x: 0, y: -204 }, mouth: { x: 0, y: -132 }, hand: { x: 39, y: -52 } },
     };
   }
+  ART['kid-gus'].fixed = true; // the cashier stays at his till
 
   const CAT = '#f4a04a';
   ART.cat = {
@@ -264,11 +265,11 @@
         ${[22, 64, 106, 148].map((x) => `<rect x="${x}" y="260" width="36" height="30" rx="8" fill="#ffd23f"/><rect x="${x}" y="282" width="36" height="8" rx="4" fill="#3fbf8f"/>`).join('')}
         <rect x="6" y="306" width="20" height="10" fill="#b5651d"/><rect x="174" y="306" width="20" height="10" fill="#b5651d"/>` },
     { room: 4, id: 'checkout', action: 'register', x: 4650, y: 380, w: 300, h: 190,
-      surfaces: [{ x1: 4755, x2: 4835, top: 440, tag: 'scan' }],
-      svg: `<rect x="14" y="20" width="76" height="42" rx="6" fill="#555b66"/><rect x="24" y="0" width="56" height="26" rx="4" fill="#3a3346"/><rect x="30" y="5" width="44" height="15" rx="2" fill="#7ee0c0"/>
-        <g fill="#fff"><circle cx="30" cy="36" r="4"/><circle cx="44" cy="36" r="4"/><circle cx="58" cy="36" r="4"/><circle cx="72" cy="36" r="4"/><circle cx="30" cy="48" r="4"/><circle cx="44" cy="48" r="4"/><circle cx="58" cy="48" r="4"/><circle cx="72" cy="48" r="4" fill="#ffd23f"/></g>
-        <path class="beam" d="M150 58 L118 10 H182Z" fill="#ff5d5d" opacity=".25"/>
-        <rect x="100" y="52" width="100" height="10" rx="4" fill="#3a3346"/><rect class="laser" x="106" y="55" width="88" height="4" rx="2" fill="#ff3b3b"/>
+      surfaces: [{ x1: 4675, x2: 4765, top: 440, tag: 'scan' }],
+      svg: `<g transform="translate(116 0)"><rect x="14" y="20" width="76" height="42" rx="6" fill="#555b66"/><rect x="24" y="0" width="56" height="26" rx="4" fill="#3a3346"/><rect x="30" y="5" width="44" height="15" rx="2" fill="#7ee0c0"/>
+        <g fill="#fff"><circle cx="30" cy="36" r="4"/><circle cx="44" cy="36" r="4"/><circle cx="58" cy="36" r="4"/><circle cx="72" cy="36" r="4"/><circle cx="30" cy="48" r="4"/><circle cx="44" cy="48" r="4"/><circle cx="58" cy="48" r="4"/><circle cx="72" cy="48" r="4" fill="#ffd23f"/></g></g>
+        <path class="beam" d="M70 58 L38 10 H102Z" fill="#ff5d5d" opacity=".25"/>
+        <rect x="20" y="52" width="100" height="10" rx="4" fill="#3a3346"/><rect class="laser" x="26" y="55" width="88" height="4" rx="2" fill="#ff3b3b"/>
         <rect y="60" width="300" height="130" rx="10" fill="#6a4bd6"/>` },
     // The front of the counter sits in front of the cashier.
     { room: 4, deco: true, z: 1140, x: 4650, y: 440, w: 300, h: 130,
@@ -792,7 +793,7 @@
     tree() { spawn('apple', 2220 + rand(-100, 100), 300, 0, 0); },
     bush() { spawn('flower', 2855 + rand(-40, 40), 520, rand(-6, 6), rand(-14, -10)); sfx.spawn(); },
     shop(f) { bump(f.el, 'open', 600); spawn(pick(MARKET[f.shop]), f.x + f.w / 2 + rand(-40, 40), f.y + 120, rand(-6, 6), rand(-12, -8)); sfx.spawn(); },
-    register() { sfx.kaching(); fx(4700, 360, '🪙'); },
+    register() { sfx.kaching(); fx(4818, 360, '🪙'); },
     sink(f) { bump(f.el, 'open', 700); if (!take('sink')) return; spawn(pick(BATH), 3180, 520, rand(-6, 6), rand(-15, -11)); sfx.spawn(); },
     tub() { sfx.water(); bubbles(8, 3540, 3860, 450); },
   };
@@ -852,6 +853,7 @@
     const p = toWorld(ev.clientX, ev.clientY);
     const entEl = ev.target.closest('.ent');
     const e = entEl && byId(entEl.dataset.id);
+    if (e && e.a.fixed) { bump(e.el, 'hop', 460); sfx.giggle(); return; } // can't be carried off
     if (e && !e.drag && !e.el.classList.contains('gone')) {
       if (e.attachedTo) { e.attachedTo = null; e.slot = null; }
       e.drag = true; e.falling = false; e.vx = e.vy = 0; e.tag = null;
@@ -979,6 +981,7 @@
     }
     if (!data.friends2) addNewFriends();
     if (!data.market) addCashier();
+    for (const e of ents) if (e.a.fixed) { e.x = GUS_SPOT.x; e.y = GUS_SPOT.y; e.tag = null; } // back to the till
     if (data.stock) for (const k in STOCK) if (typeof data.stock[k] === 'number') stock[k] = clamp(data.stock[k], 0, STOCK_MAX);
     (data.dark || []).forEach((v, i) => { if (rooms[i]) rooms[i].dark = !!v; });
     if (typeof data.cam === 'number') camX = data.cam;
@@ -1008,7 +1011,8 @@
   }
 
   // Gus works the market till, standing behind the counter.
-  function addCashier() { makeEnt('kid-gus', 4905, 565); }
+  const GUS_SPOT = { x: 4915, y: 565 }; // right beside the cash register
+  function addCashier() { makeEnt('kid-gus', GUS_SPOT.x, GUS_SPOT.y); }
 
   // The brothers and princesses joined later, so towns saved before then get them too.
   function addNewFriends() {

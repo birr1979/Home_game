@@ -75,11 +75,21 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   const till = await box('[data-f="checkout"]');
   await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await page.mouse.down();
-  await page.mouse.move(till.x + till.width * 0.5, till.y + 15, { steps: 8 });
+  await page.mouse.move(till.x + till.width * 0.23, till.y + 15, { steps: 8 });
   await page.mouse.up();
   await page.waitForTimeout(1200);
   const fridgeNow = await page.textContent('#stock-fridge');
   check('scanning at the market refills the fridge', fridgeNow === '1', `fridge shows ${fridgeNow}`);
+
+  // The cashier (id 23) stays at the till: dragging him does nothing.
+  const gus = await box('.ent[data-id="23"]');
+  await page.mouse.move(gus.x + gus.width / 2, gus.y + gus.height * 0.4);
+  await page.mouse.down();
+  await page.mouse.move(gus.x - 300, gus.y + 100, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const gus2 = await box('.ent[data-id="23"]');
+  check('cashier stays at the till', Math.abs(gus2.x - gus.x) < 2 && Math.abs(gus2.y - gus.y) < 2);
 
   // Bathroom: the sink makes bath things, the tub makes bubbles, and tapping a bubble pops it.
   const beforeSink = await page.locator('.item').count();
