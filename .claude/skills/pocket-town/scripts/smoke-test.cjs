@@ -9,8 +9,8 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
 (async () => {
   let browser;
   try { browser = await chromium.launch({ channel: 'msedge' }); } catch (_) { browser = await chromium.launch(); }
-  // 4000 x 700 shows the whole world at scale 1, so every room is on screen.
-  const ctx = await browser.newContext({ viewport: { width: 4000, height: 700 } });
+  // 5000 x 700 shows the whole world at scale 1, so every room is on screen.
+  const ctx = await browser.newContext({ viewport: { width: 5000, height: 700 } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -37,7 +37,7 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   check('guide starts the game', await page.evaluate(() => document.getElementById('intro').hidden && document.getElementById('howto').hidden));
 
   const ents = await page.locator('.ent').count();
-  check('default town has 22 things', ents === 22, `found ${ents}`);
+  check('default town has 23 things', ents === 23, `found ${ents}`);
 
   // Feed the apple (id 8) to Mo (id 7): drop it on Mo's mouth.
   const apple = await box('.ent[data-id="8"]'), mo = await box('.ent[data-id="7"]');
@@ -56,6 +56,30 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   await page.mouse.click(fridge.x + fridge.width / 2, fridge.y + fridge.height * 0.7);
   await page.waitForTimeout(400);
   check('fridge spawns food', (await page.locator('.item').count()) === before + 1);
+
+  // Supplies run out: the fridge starts with 6, so 5 more taps empty it and the 7th gives nothing.
+  for (let i = 0; i < 5; i++) { await page.mouse.click(fridge.x + fridge.width / 2, fridge.y + fridge.height * 0.7); await page.waitForTimeout(120); }
+  await page.waitForTimeout(300);
+  const fullCount = await page.locator('.item').count();
+  await page.mouse.click(fridge.x + fridge.width / 2, fridge.y + fridge.height * 0.7);
+  await page.waitForTimeout(400);
+  check('fridge runs out', (await page.locator('.item').count()) === fullCount
+    && await page.evaluate(() => document.getElementById('stock-fridge').classList.contains('empty')));
+
+  // Market: take milk from the cooler and drop it on the scanner; the fridge fills up again.
+  const cooler = await box('[data-f="cooler"]');
+  await page.mouse.click(cooler.x + cooler.width / 2, cooler.y + cooler.height * 0.5);
+  await page.waitForTimeout(1200);
+  const bought = page.locator('.item').last();
+  const bb = await bought.boundingBox();
+  const till = await box('[data-f="checkout"]');
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(till.x + till.width * 0.5, till.y + 15, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(1200);
+  const fridgeNow = await page.textContent('#stock-fridge');
+  check('scanning at the market refills the fridge', fridgeNow === '1', `fridge shows ${fridgeNow}`);
 
   // Bathroom: the sink makes bath things, the tub makes bubbles, and tapping a bubble pops it.
   const beforeSink = await page.locator('.item').count();

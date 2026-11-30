@@ -1,11 +1,11 @@
 'use strict';
 /*
  * Pocket Town: a pretend-play sandbox.
- * The world is 4000 x 700 units, four 1000-unit rooms side by side.
+ * The world is 5000 x 700 units, five 1000-unit rooms side by side.
  * Every entity is positioned by its bottom-centre point (x, y).
  */
 (() => {
-  const W = 4000, H = 700;
+  const W = 5000, H = 700;
   const FLOOR_MIN = 565, FLOOR_MAX = 685;   // the walkable floor band (gives depth)
   const GRAV = 1.3, MAX_ITEMS = 45;
   const SAVE_KEY = 'pocket-town-save-v1';
@@ -36,6 +36,8 @@
     lila: { skin: '#6b4226', hair: '#1e1410', style: 'long',     dress: '#b79cff', trim: '#fff', dots: true },
     nell: { skin: '#ffe0c7', hair: '#d9542b', style: 'curly',    dress: '#7fe0b8', trim: '#fff6c9' },
     suri: { skin: '#e8b888', hair: '#151515', style: 'bun',      dress: '#3d6be0', trim: '#ff8ab0', sash: true },
+    // The market cashier
+    gus:  { skin: '#f1c27d', hair: '#8a5a2b', style: 'tuft',     shirt: '#fff', pants: '#34455e', apron: '#3fbf8f' },
   };
 
   // A long gown in place of shirt and trousers.
@@ -65,7 +67,8 @@
       <rect x="12" y="110" width="18" height="56" rx="9" fill="${c.shirt}"/><circle cx="21" cy="168" r="9" fill="${c.skin}"/>
       <rect x="90" y="110" width="18" height="56" rx="9" fill="${c.shirt}"/><circle cx="99" cy="168" r="9" fill="${c.skin}"/>
       <rect x="26" y="100" width="68" height="88" rx="26" fill="${c.shirt}"/>
-      <rect x="26" y="160" width="68" height="28" rx="12" fill="${c.pants}"/>`;
+      <rect x="26" y="160" width="68" height="28" rx="12" fill="${c.pants}"/>
+      ${c.apron ? `<path d="M36 108 H84 V184 Q60 192 36 184Z" fill="${c.apron}"/><path d="M36 108 L30 100 M84 108 L90 100" stroke="${c.apron}" stroke-width="5" stroke-linecap="round"/><rect x="66" y="124" width="12" height="8" rx="2" fill="#fff"/>` : ''}`;
     const hairFront = {
       tuft: `<path d="M16 58 Q14 12 60 14 Q106 12 104 58 Q92 32 60 34 Q28 32 16 58Z" fill="${c.hair}"/><path d="M56 16 Q62 0 76 4 Q64 8 64 18Z" fill="${c.hair}"/>`,
       spiky: `<path d="M16 58 L16 24 L30 32 L36 8 L50 26 L60 2 L70 26 L84 8 L90 32 L104 24 L104 58 Q92 34 60 36 Q28 34 16 58Z" fill="${c.hair}" stroke="${c.hair}" stroke-width="4" stroke-linejoin="round"/>`,
@@ -152,6 +155,21 @@
   const HATS = ['partyhat', 'crown', 'cap', 'bow', 'tiara', 'flowercrown'];
   const TOYS = ['teddy', 'ball', 'duck', 'book'];
   const BATH = ['soap', 'sponge', 'brush', 'showercap', 'duck'];
+  item('flour', 44, 56, `<path d="M6 12 Q4 4 12 6 L32 6 Q40 4 38 12 L40 52 Q22 58 4 52Z" fill="#f3e6cf" stroke="#d9c4a0" stroke-width="2" stroke-linejoin="round"/><path d="M8 10 Q22 16 36 10" stroke="#d9c4a0" stroke-width="2" fill="none"/><path d="M22 46 V24 M22 30 l-6 -5 M22 30 l6 -5 M22 37 l-6 -5 M22 37 l6 -5" stroke="#e0a800" stroke-width="3" stroke-linecap="round" fill="none"/>`);
+
+  // Home supplies are limited. Each one has a counter; buying things at the market fills it up.
+  const STOCK = {
+    fridge: { start: 6, x: 1215, y: 250, icon: '🧊' },
+    oven:   { start: 4, x: 1425, y: 440, icon: '🍪' },
+    sink:   { start: 4, x: 3265, y: 395, icon: '🧼' },
+  };
+  const STOCK_MAX = 30;
+  // What a scanned item adds to, and how much.
+  const restocks = (kind) => kind === 'flour' ? ['oven', 3]
+    : FOODS.includes(kind) ? ['fridge', 1]
+    : BAKES.includes(kind) ? ['oven', 1]
+    : BATH.includes(kind) ? ['sink', 1] : null;
+  const MARKET = { produce: ['apple', 'banana', 'carrot'], cooler: ['milk', 'cheese', 'juice'], goods: ['flour', 'flour', 'soap', 'sponge', 'brush', 'showercap'] };
   const BATH_TOP = 520, FLOAT_Y = 472; // where friends stand in the tub, and where floating toys bob
 
   /* ================= Furniture & decoration ================= */
@@ -221,6 +239,42 @@
       svg: `<path d="M0 22 H400 Q398 104 336 112 H64 Q2 104 0 22Z" fill="#8fd3ff"/><rect x="0" y="12" width="400" height="20" rx="10" fill="#fff"/><g fill="#fff">${[20, 54, 92, 130, 168, 206, 244, 282, 320, 356, 384].map((x, i) => `<circle cx="${x}" cy="${10 - (i % 3) * 3}" r="${12 + (i % 3) * 4}"/>`).join('')}</g><rect x="56" y="110" width="26" height="22" rx="8" fill="#ffd23f"/><rect x="318" y="110" width="26" height="22" rx="8" fill="#ffd23f"/>` },
     { room: 3, id: 'lamp3', action: 'lamp', x: 3640, y: 0, w: 100, h: 160,
       svg: `<path d="M50 0 V72" stroke="#5a4a6b" stroke-width="3"/><ellipse class="glow" cx="50" cy="128" rx="54" ry="32" fill="#fff6a8" opacity=".55"/><path d="M18 112 Q50 48 82 112Z" fill="#ff7eb6"/><circle class="bulb" cx="50" cy="114" r="10" fill="#fff6a8"/>` },
+
+    // ---- Market (room 4)
+    { room: 4, deco: true, x: 4330, y: 50, w: 300, h: 100, svg: `<rect width="300" height="100" rx="20" fill="#ff5d8f"/><rect x="8" y="8" width="284" height="84" rx="14" fill="#fff"/><text x="150" y="68" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="48" fill="#ff5d8f">MARKET</text>` },
+    { room: 4, id: 'produce', action: 'shop', shop: 'produce', x: 4030, y: 340, w: 210, h: 230,
+      svg: `<rect x="10" y="30" width="190" height="180" rx="10" fill="#c98a4b"/><rect x="20" y="210" width="16" height="20" fill="#7a4a1f"/><rect x="174" y="210" width="16" height="20" fill="#7a4a1f"/>
+        ${[40, 70, 100, 130, 160].map((x) => `<circle cx="${x}" cy="44" r="15" fill="#ef4b4b"/>`).join('')}<rect x="18" y="46" width="174" height="36" rx="6" fill="#e0a868"/>
+        ${[40, 75, 110, 145, 175].map((x) => `<ellipse cx="${x}" cy="104" rx="18" ry="9" fill="#ffd23f" transform="rotate(-15 ${x} 104)"/>`).join('')}<rect x="18" y="106" width="174" height="36" rx="6" fill="#e0a868"/>
+        ${[36, 66, 96, 126, 156].map((x) => `<path d="M${x} 168 l10 -26 l10 26Z" fill="#ff8a1f"/><path d="M${x + 10} 144 l-4 -10 M${x + 10} 144 l4 -10" stroke="#4caf50" stroke-width="4" stroke-linecap="round"/>`).join('')}<rect x="18" y="166" width="174" height="36" rx="6" fill="#e0a868"/>` },
+    { room: 4, id: 'cooler', action: 'shop', shop: 'cooler', x: 4250, y: 250, w: 170, h: 320,
+      surfaces: [{ x1: 4256, x2: 4414, top: 250 }],
+      svg: `<rect width="170" height="316" rx="16" fill="#4aa3ff"/><rect x="10" y="30" width="150" height="270" rx="8" fill="#e9f6ff"/>
+        <path d="M14 116 H156 M14 206 H156" stroke="#bcd8ea" stroke-width="6"/>
+        ${[24, 60, 96, 128].map((x) => `<rect x="${x}" y="66" width="24" height="46" fill="#fff" stroke="#c9d6e3" stroke-width="2"/><rect x="${x}" y="78" width="24" height="14" fill="#4aa3ff"/>`).join('')}
+        ${[22, 70, 118].map((x) => `<path d="M${x} 200 V176 L${x + 34} 166 V200Z" fill="#ffc94a"/>`).join('')}
+        ${[26, 64, 102].map((x) => `<rect x="${x + 4}" y="236" width="26" height="58" rx="5" fill="#ff9f43"/>`).join('')}
+        <rect class="door" x="10" y="30" width="150" height="270" rx="8" fill="#bfe6ff" opacity=".45"/><rect x="140" y="140" width="8" height="60" rx="4" fill="#fff"/><rect x="6" y="306" width="20" height="10" fill="#2f6fb8"/><rect x="144" y="306" width="20" height="10" fill="#2f6fb8"/>` },
+    { room: 4, id: 'goods', action: 'shop', shop: 'goods', x: 4435, y: 250, w: 200, h: 320,
+      surfaces: [{ x1: 4441, x2: 4629, top: 250 }],
+      svg: `<rect width="200" height="316" rx="12" fill="#ff9f43"/><rect x="10" y="10" width="180" height="296" rx="6" fill="#fff3e0"/>
+        <path d="M10 100 H190 M10 200 H190 M10 296 H190" stroke="#e8862a" stroke-width="10"/>
+        ${[22, 64, 106, 148].map((x) => `<path d="M${x + 2} 54 Q${x} 46 ${x + 8} 48 H${x + 26} Q${x + 34} 46 ${x + 32} 54 L${x + 34} 94 Q${x + 17} 99 ${x} 94Z" fill="#f3e6cf" stroke="#d9c4a0" stroke-width="2"/>`).join('')}
+        ${[22, 64, 106, 148].map((x, i) => `<rect x="${x}" y="170" width="36" height="24" rx="9" fill="${i % 2 ? '#7ec8ff' : '#ff9fc8'}"/>`).join('')}
+        ${[22, 64, 106, 148].map((x) => `<rect x="${x}" y="260" width="36" height="30" rx="8" fill="#ffd23f"/><rect x="${x}" y="282" width="36" height="8" rx="4" fill="#3fbf8f"/>`).join('')}
+        <rect x="6" y="306" width="20" height="10" fill="#b5651d"/><rect x="174" y="306" width="20" height="10" fill="#b5651d"/>` },
+    { room: 4, id: 'checkout', action: 'register', x: 4650, y: 380, w: 300, h: 190,
+      surfaces: [{ x1: 4755, x2: 4835, top: 440, tag: 'scan' }],
+      svg: `<rect x="14" y="20" width="76" height="42" rx="6" fill="#555b66"/><rect x="24" y="0" width="56" height="26" rx="4" fill="#3a3346"/><rect x="30" y="5" width="44" height="15" rx="2" fill="#7ee0c0"/>
+        <g fill="#fff"><circle cx="30" cy="36" r="4"/><circle cx="44" cy="36" r="4"/><circle cx="58" cy="36" r="4"/><circle cx="72" cy="36" r="4"/><circle cx="30" cy="48" r="4"/><circle cx="44" cy="48" r="4"/><circle cx="58" cy="48" r="4"/><circle cx="72" cy="48" r="4" fill="#ffd23f"/></g>
+        <path class="beam" d="M150 58 L118 10 H182Z" fill="#ff5d5d" opacity=".25"/>
+        <rect x="100" y="52" width="100" height="10" rx="4" fill="#3a3346"/><rect class="laser" x="106" y="55" width="88" height="4" rx="2" fill="#ff3b3b"/>
+        <rect y="60" width="300" height="130" rx="10" fill="#6a4bd6"/>` },
+    // The front of the counter sits in front of the cashier.
+    { room: 4, deco: true, z: 1140, x: 4650, y: 440, w: 300, h: 130,
+      svg: `<rect width="300" height="130" rx="10" fill="#7b5cff"/><rect width="300" height="16" rx="8" fill="#b6a3ff"/><rect x="20" y="36" width="260" height="70" rx="10" fill="#9b7bff"/><path d="M60 70 h30 l8 20 h50 l10 -16 h-62" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="104" cy="98" r="5" fill="#fff"/><circle cx="144" cy="98" r="5" fill="#fff"/>` },
+    { room: 4, id: 'lamp4', action: 'lamp', x: 4170, y: 0, w: 100, h: 160,
+      svg: `<path d="M50 0 V72" stroke="#5a4a6b" stroke-width="3"/><ellipse class="glow" cx="50" cy="128" rx="54" ry="32" fill="#fff6a8" opacity=".55"/><path d="M18 112 Q50 48 82 112Z" fill="#ff9f43"/><circle class="bulb" cx="50" cy="114" r="10" fill="#fff6a8"/>` },
   ];
 
   const surfaces = [];
@@ -228,7 +282,10 @@
 
   /* ================= State ================= */
   const ents = [];
-  const rooms = [{ dark: false }, { dark: false }, { dark: false }, { dark: false }];
+  const rooms = [{ dark: false }, { dark: false }, { dark: false }, { dark: false }, { dark: false }];
+  const stock = {};
+  const resetStock = () => { for (const k in STOCK) stock[k] = STOCK[k].start; };
+  resetStock();
   let nextId = 1;
   let scale = 1, offY = 0, camX = 0, camTarget = null;
   const pointers = new Map();
@@ -315,6 +372,9 @@
     meow: () => tone(700, 0.35, 'sawtooth', 0.04, 420),
     pop: () => tone(rand(700, 1000), 0.07, 'sine', 0.13, 1800),
     splash: () => { tone(500, 0.3, 'triangle', 0.1, 140); for (let i = 0; i < 4; i++) tone(rand(500, 1100), 0.08, 'sine', 0.06, rand(1200, 1800), 0.08 + i * 0.07); },
+    beep: () => { tone(1760, 0.1, 'square', 0.06); tone(2350, 0.12, 'square', 0.05, null, 0.12); },
+    kaching: () => { tone(1320, 0.08, 'triangle', 0.1); tone(2640, 0.4, 'sine', 0.08, null, 0.08); },
+    empty: () => { tone(420, 0.18, 'triangle', 0.13, 300); tone(300, 0.28, 'triangle', 0.13, 200, 0.2); },
     water: () => { for (let i = 0; i < 6; i++) tone(rand(900, 1500), 0.06, 'sine', 0.05, rand(1600, 2200), i * 0.06); },
   };
 
@@ -473,6 +533,13 @@
       for (const s of f.surfaces || []) surfaces.push(s);
       world.appendChild(el);
     }
+    for (const [k, s] of Object.entries(STOCK)) {
+      const b = document.createElement('div');
+      b.className = 'badge';
+      b.id = 'stock-' + k;
+      Object.assign(b.style, { left: s.x + 'px', top: s.y + 'px' });
+      world.appendChild(b);
+    }
     for (let i = 0; i < rooms.length; i++) {
       const s = document.createElement('div');
       s.className = 'shade' + (i === 2 ? ' garden' : '');
@@ -584,6 +651,7 @@
   function landed(e, tag, quiet) {
     e.falling = false; e.vx = 0; e.vy = 0;
     e.tag = tag || null;
+    if (e.tag === 'scan' && !e.a.char && checkout(e)) return;
     if (e.a.char) e.el.classList.toggle('sleep', e.tag === 'bed');
     if (e.tag === 'bath') {
       if (!e.a.char) e.y = FLOAT_Y; // toys float on top of the water
@@ -674,13 +742,47 @@
     furnById.lamp1.el.classList.toggle('off', rooms[1].dark);
     furnById.sun.el.classList.toggle('off', rooms[2].dark);
     furnById.lamp3.el.classList.toggle('off', rooms[3].dark);
+    furnById.lamp4.el.classList.toggle('off', rooms[4].dark);
+  }
+
+  /* ---------- Limited supplies ---------- */
+  // A number shows how many are left; when it runs out the badge turns into a red cart.
+  function showStock(k) {
+    const b = document.getElementById('stock-' + k);
+    b.textContent = stock[k] > 0 ? stock[k] : '🛒';
+    b.classList.toggle('empty', stock[k] <= 0);
+  }
+  const showAllStock = () => Object.keys(STOCK).forEach(showStock);
+  function take(k) {
+    if (stock[k] > 0) { stock[k]--; showStock(k); return true; }
+    const s = STOCK[k];
+    bump(document.getElementById('stock-' + k), 'shake', 500);
+    fx(s.x, s.y - 40, '🛒', '#ff5d5d');
+    sfx.empty();
+    return false;
+  }
+  // Dropping a market item on the scanner puts it in the bag and fills up the supply at home.
+  function checkout(e) {
+    const r = restocks(e.kind);
+    if (!r) return false;
+    const [k, n] = r;
+    stock[k] = Math.min(STOCK_MAX, stock[k] + n);
+    showStock(k);
+    bump(document.getElementById('stock-' + k), 'grow', 450);
+    bump(furnById.checkout.el, 'scan', 350);
+    sfx.beep();
+    fx(e.x, e.y - e.a.h - 10, `${STOCK[k].icon}+${n}`, '#3fbf8f');
+    setTimeout(() => removeEnt(e), 150);
+    saveSoon();
+    return true;
   }
 
   const ACTIONS = {
     wardrobe() { spawn(pick(HATS), 150, 430, rand(3, 7), rand(-10, -6)); sfx.spawn(); },
     toybox(f) { bump(f.el, 'open', 500); spawn(pick(TOYS), 395, 470, rand(-5, 5), rand(-17, -12)); sfx.spawn(); },
-    fridge(f) { bump(f.el, 'open', 700); spawn(pick(FOODS), 1150, 430, rand(4, 8), rand(-9, -5)); sfx.spawn(); },
+    fridge(f) { bump(f.el, 'open', 700); if (!take('fridge')) return; spawn(pick(FOODS), 1150, 430, rand(4, 8), rand(-9, -5)); sfx.spawn(); },
     oven() {
+      if (!take('oven')) return;
       spawn(pick(BAKES), 1485, 480, rand(-5, 5), rand(-16, -11));
       sfx.ding();
       fx(1482, 340, '♨', '#fff');
@@ -689,7 +791,9 @@
     sun() { toggleDark(2); sfx.sparkle(); },
     tree() { spawn('apple', 2220 + rand(-100, 100), 300, 0, 0); },
     bush() { spawn('flower', 2855 + rand(-40, 40), 520, rand(-6, 6), rand(-14, -10)); sfx.spawn(); },
-    sink(f) { bump(f.el, 'open', 700); spawn(pick(BATH), 3180, 520, rand(-6, 6), rand(-15, -11)); sfx.spawn(); },
+    shop(f) { bump(f.el, 'open', 600); spawn(pick(MARKET[f.shop]), f.x + f.w / 2 + rand(-40, 40), f.y + 120, rand(-6, 6), rand(-12, -8)); sfx.spawn(); },
+    register() { sfx.kaching(); fx(4700, 360, '🪙'); },
+    sink(f) { bump(f.el, 'open', 700); if (!take('sink')) return; spawn(pick(BATH), 3180, 520, rand(-6, 6), rand(-15, -11)); sfx.spawn(); },
     tub() { sfx.water(); bubbles(8, 3540, 3860, 450); },
   };
 
@@ -834,6 +938,8 @@
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 1,
         friends2: true,
+        market: true,
+        stock,
         dark: rooms.map((r) => r.dark),
         cam: Math.round(camX),
         ents: ents.map((e) => ({
@@ -872,6 +978,8 @@
       if (e && d.a && byId(d.a)) { e.attachedTo = d.a; e.slot = d.s; }
     }
     if (!data.friends2) addNewFriends();
+    if (!data.market) addCashier();
+    if (data.stock) for (const k in STOCK) if (typeof data.stock[k] === 'number') stock[k] = clamp(data.stock[k], 0, STOCK_MAX);
     (data.dark || []).forEach((v, i) => { if (rooms[i]) rooms[i].dark = !!v; });
     if (typeof data.cam === 'number') camX = data.cam;
     return ents.some((e) => e.a.char);
@@ -896,7 +1004,11 @@
     hat.slot = 'head';
     put('soap', 3245, 360);
     addNewFriends();
+    addCashier();
   }
+
+  // Gus works the market till, standing behind the counter.
+  function addCashier() { makeEnt('kid-gus', 4905, 565); }
 
   // The brothers and princesses joined later, so towns saved before then get them too.
   function addNewFriends() {
@@ -913,6 +1025,8 @@
     ents.length = 0;
     nextId = 1;
     rooms.forEach((r) => (r.dark = false));
+    resetStock();
+    showAllStock();
     setupDefault();
     applyRooms();
     goRoom(0);
@@ -982,10 +1096,12 @@
       text: 'Tap the wardrobe, toy box, fridge, oven and bathroom sink to make new things pop out. In the garden, tap the apple tree and the flower bush.' },
     { art: ['kid-juno', '➜', '🛁', 'duck'], title: 'Bath time',
       text: 'Put a friend in the bath. Tap the tub for bubbles, then tap the bubbles to pop them!' },
+    { art: ['milk', '🛒', '➜', 'kid-gus'], title: 'Go shopping',
+      text: 'The fridge, oven and sink can run out. A red 🛒 means empty! At the market, tap the shelves, then drop things on the scanner to fill up at home.' },
     { art: ['💡', '☀️', '🌙'], title: 'Day and night',
       text: 'Tap a lamp to turn the lights off and on. Tap the sun in the garden to make it night.' },
-    { art: ['‹', '🛏️', '🍳', '🌳', '🛁', '›'], title: 'Visit every room',
-      text: 'Swipe the background, or tap the arrows and room buttons, to visit the bedroom, kitchen, garden and bathroom.' },
+    { art: ['‹', '🛏️', '🍳', '🌳', '🛁', '🛒', '›'], title: 'Visit every room',
+      text: 'Swipe the background, or tap the arrows and room buttons, to visit the bedroom, kitchen, garden, bathroom and market.' },
     { art: ['🎵', '🔊', '↺'], title: 'Handy buttons',
       text: '🎵 turns the music on or off. 🔊 turns all sounds on or off. ↺ starts the town over. Your town saves itself, so come back anytime!' },
   ];
@@ -1077,6 +1193,7 @@
   if (!load()) { for (const e of [...ents]) e.el.remove(); ents.length = 0; nextId = 1; setupDefault(); }
   for (const e of ents) if (e.attachedTo) follow(e);
   applyRooms();
+  showAllStock();
   showMute();
   showMusic();
   resize();
