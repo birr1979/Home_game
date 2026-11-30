@@ -201,6 +201,14 @@
   // School chalkboards: the English alphabet and the 34 base letters of the Amharic (Ge'ez) alphabet.
   const ABC_ROWS = ['ABCDEFG', 'HIJKLMN', 'OPQRSTU', 'VWXYZ'];
   const FIDEL_ROWS = ['ሀለሐመሠረሰሸቀ', 'በቨተቸኀነኘአከ', 'ኸወዐዘዠየደጀ', 'ገጠጨጰጸፀፈፐ'];
+  // How each Amharic letter sounds (its first form ends in a short "uh"), spelled for an English voice.
+  // Used when the device has no Amharic voice of its own.
+  const FIDEL_SAY = {
+    'ሀ': 'huh', 'ለ': 'luh', 'ሐ': 'huh', 'መ': 'muh', 'ሠ': 'suh', 'ረ': 'ruh', 'ሰ': 'suh', 'ሸ': 'shuh', 'ቀ': 'kuh',
+    'በ': 'buh', 'ቨ': 'vuh', 'ተ': 'tuh', 'ቸ': 'chuh', 'ኀ': 'huh', 'ነ': 'nuh', 'ኘ': 'nyuh', 'አ': 'uh', 'ከ': 'kuh',
+    'ኸ': 'huh', 'ወ': 'wuh', 'ዐ': 'uh', 'ዘ': 'zuh', 'ዠ': 'zhuh', 'የ': 'yuh', 'ደ': 'duh', 'ጀ': 'juh',
+    'ገ': 'guh', 'ጠ': 'tuh', 'ጨ': 'chuh', 'ጰ': 'puh', 'ጸ': 'tsuh', 'ፀ': 'tsuh', 'ፈ': 'fuh', 'ፐ': 'puh',
+  };
   const CHALK = ['#ffffff', '#ffd8e8', '#fff6a8', '#c8f0ff', '#d8ffd0'];
   const LATIN_FONT = "system-ui, 'Segoe UI', Roboto, sans-serif";
   const ETHIOPIC_FONT = "Nyala, Ebrima, Kefa, 'Noto Sans Ethiopic', 'Abyssinica SIL', sans-serif";
@@ -480,6 +488,26 @@
     o.start(t);
     o.stop(t + dur + 0.02);
   }
+  // Speaks a word with the device's built-in voice (nothing downloaded). Returns false when it can't,
+  // for example when there's no voice for that language (lang is 'en' or 'am').
+  function say(text, lang) {
+    if (muted || !text || !('speechSynthesis' in window)) return false;
+    try {
+      const voice = speechSynthesis.getVoices().find((v) => (v.lang || '').toLowerCase().startsWith(lang));
+      if (!voice && lang !== 'en') return false;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = voice ? voice.lang : 'en-US';
+      if (voice) u.voice = voice;
+      u.rate = 0.8;
+      u.pitch = 1.15;
+      speechSynthesis.speak(u);
+      return true;
+    } catch (_) { return false; }
+  }
+  // Some browsers load their voice list late; asking early gets it ready.
+  try { if ('speechSynthesis' in window) speechSynthesis.getVoices(); } catch (_) { /* ignore */ }
+
   let lastLand = 0;
   const sfx = {
     pick: () => tone(480, 0.09, 'sine', 0.14, 900),
@@ -989,11 +1017,16 @@
     shop(f) { bump(f.el, 'open', 600); spawn(pick(MARKET[f.shop]), f.x + f.w / 2 + rand(-40, 40), f.y + 120, rand(-6, 6), rand(-12, -8)); sfx.spawn(); },
     register() { sfx.kaching(); fx(4818, 360, '🪙'); },
     // Tapping a chalkboard makes one of its letters light up.
+    // ...and a voice says it.
     board(f) {
       const l = pick([...f.el.querySelectorAll('.ltr')]);
+      const ch = l.textContent;
       l.classList.add('lit');
       setTimeout(() => l.classList.remove('lit'), 900);
-      sfx.sparkle();
+      fx(f.x + 220, f.y + 30, ch, '#ffd23f');
+      sfx.click();
+      if (f.id === 'abc') say(ch.toLowerCase() === 'a' ? 'ay' : ch, 'en');
+      else if (!say(ch, 'am')) say(FIDEL_SAY[ch] || '', 'en');
     },
     sink(f) { bump(f.el, 'open', 700); if (!take('sink')) return; spawn(pick(BATH), 3180, 520, rand(-6, 6), rand(-15, -11)); sfx.spawn(); },
     tub() { sfx.water(); bubbles(8, 3540, 3860, 450); },

@@ -179,6 +179,11 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
     const sctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const sp = await sctx.newPage();
     sp.on('pageerror', (e) => errors.push(e.message));
+    // Record what the voice is asked to say instead of speaking it.
+    await sp.addInitScript(() => {
+      window.__said = [];
+      if (window.speechSynthesis) speechSynthesis.speak = (u) => window.__said.push(u.text);
+    });
     await sp.goto(target, { waitUntil: 'load' });
     await sp.click('#playBtn', { force: true });
     await sp.waitForTimeout(600);
@@ -188,6 +193,14 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
     await sp.waitForTimeout(3600);
     const earned = +(await sp.textContent('#money b'));
     check('school earns money', earned >= 2 && earned <= 4, `$${earned}`);
+    // Tapping a chalkboard lights a letter and says it.
+    for (const id of ['abc', 'fidel']) {
+      const b = await sp.locator(`[data-f="${id}"]`).boundingBox();
+      await sp.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await sp.waitForTimeout(300);
+    }
+    const said = await sp.evaluate(() => window.__said);
+    check('chalkboard letters are spoken', said.length === 2 && /^([A-Z]|ay)$/.test(said[0]) && said[1].length > 0, JSON.stringify(said));
     await sctx.close();
   }
 
