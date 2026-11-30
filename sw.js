@@ -1,5 +1,5 @@
 // Offline support. Bump CACHE whenever you change any file.
-const CACHE = 'pocket-town-v9';
+const CACHE = 'pocket-town-v10';
 const ASSETS = [
   './',
   './index.html',

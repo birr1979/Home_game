@@ -340,13 +340,16 @@
     return svg(72, 200, hanger + body);
   }
   const renderHooks = () => hooks.forEach((g, i) => { furnById['hook' + i].el.innerHTML = garmentSVG(g); });
-  // The little hat shelf at the top of the open wardrobe.
-  function hatShelfSVG() {
-    return svg(220, 58, ['partyhat', 'crown', 'cap', 'bow'].map((k, i) => {
-      const a = ART[k], s = Math.min(46 / a.w, 48 / a.h);
-      return a.svg.replace('<svg ', `<svg x="${10 + i * 52 + (46 - a.w * s) / 2}" y="${56 - a.h * s}" width="${a.w * s}" height="${a.h * s}" `);
-    }).join(''));
+  // The hat shelf at the top of the open wardrobe: four spots, each holding a hat or nothing.
+  const HATS_START = ['partyhat', 'crown', 'cap', 'bow'];
+  let hatSlots = [...HATS_START];
+  const validHat = (k) => k === null || (typeof k === 'string' && ART[k] && ART[k].wear != null);
+  function hatSlotSVG(k) {
+    if (!k) return svg(55, 58, '<ellipse cx="27" cy="54" rx="18" ry="3" fill="#000" opacity=".18"/>');
+    const a = ART[k], s = Math.min(48 / a.w, 50 / a.h);
+    return svg(55, 58, a.svg.replace('<svg ', `<svg x="${(55 - a.w * s) / 2}" y="${56 - a.h * s}" width="${a.w * s}" height="${a.h * s}" `));
   }
+  const renderHats = () => hatSlots.forEach((k, i) => { furnById['hat' + i].el.innerHTML = hatSlotSVG(k); });
   function setWardrobe(open) {
     furnById.wardrobe.el.classList.toggle('opened', open);
     document.querySelectorAll('.closet').forEach((el) => el.classList.toggle('shown', open));
@@ -621,7 +624,7 @@
     }
     // Inside the wardrobe: three hangers and the hat shelf, shown when the doors are open.
     const closet = hooks.map((_, i) => ({ id: 'hook' + i, action: 'hook', i, room: 0, x: 62 + i * 72, y: 312, w: 72, h: 200 }));
-    closet.push({ id: 'hatshelf', action: 'hatshelf', room: 0, x: 60, y: 232, w: 220, h: 58 });
+    hatSlots.forEach((_, i) => closet.push({ id: 'hat' + i, action: 'hat', i, room: 0, x: 60 + i * 55, y: 232, w: 55, h: 58 }));
     for (const f of closet) {
       const el = document.createElement('div');
       el.className = 'furn tappable closet';
@@ -630,7 +633,7 @@
       furnById[f.id] = { ...f, el };
       world.appendChild(el);
     }
-    furnById.hatshelf.el.innerHTML = hatShelfSVG();
+    renderHats();
     renderHooks();
     for (const [k, s] of Object.entries(STOCK)) {
       const b = document.createElement('div');
@@ -878,7 +881,28 @@
 
   const ACTIONS = {
     wardrobe(f) { setWardrobe(!f.el.classList.contains('opened')); sfx.click(); },
-    hatshelf() { spawn(pick(HATS), 170, 300, rand(3, 7), rand(-10, -6)); sfx.spawn(); },
+    // Swap hats: the nearest friend puts on the shelf's hat, and the hat they had goes on the shelf.
+    hat(f) {
+      const e = nearestFriend();
+      if (!e) { fx(f.x + 27, f.y + 10, '🙋'); sfx.empty(); return; }
+      const worn = ents.find((o) => o.attachedTo === e.id && o.slot === 'head');
+      const want = hatSlots[f.i];
+      if (!want && !worn) return;
+      hatSlots[f.i] = worn ? worn.kind : null;
+      if (worn) removeEnt(worn);
+      if (want) {
+        const h = makeEnt(want, e.x, e.y);
+        h.attachedTo = e.id;
+        h.slot = 'head';
+        follow(h);
+        place(h);
+        bump(h.el, 'pop', 400);
+      }
+      renderHats();
+      bump(e.el, 'hop', 460);
+      sfx.sparkle();
+      fx(e.x, e.y - e.a.h - 10, '✨');
+    },
     // Swap: the nearest friend puts on what's on the hanger, and their old clothes go on the hanger.
     hook(f) {
       const e = nearestFriend();
@@ -1055,6 +1079,7 @@
         market: true,
         stock,
         hooks,
+        hats: hatSlots,
         dark: rooms.map((r) => r.dark),
         cam: Math.round(camX),
         ents: ents.map((e) => ({
@@ -1096,6 +1121,10 @@
     if (!data.friends2) addNewFriends();
     if (!data.market) addCashier();
     for (const e of ents) if (e.a.fixed) { e.x = GUS_SPOT.x; e.y = GUS_SPOT.y; e.tag = null; } // back to the till
+    if (Array.isArray(data.hats) && data.hats.length === HATS_START.length && data.hats.every(validHat)) {
+      hatSlots = [...data.hats];
+      renderHats();
+    }
     if (Array.isArray(data.hooks) && data.hooks.length === HOOKS_START.length && data.hooks.every(validGarment)) {
       hooks = data.hooks.map((g) => ({ type: g.type, color: g.color, pattern: g.pattern }));
       renderHooks();
@@ -1151,6 +1180,8 @@
     showAllStock();
     hooks = HOOKS_START.map((g) => ({ ...g }));
     renderHooks();
+    hatSlots = [...HATS_START];
+    renderHats();
     setWardrobe(false);
     setupDefault();
     applyRooms();
@@ -1214,7 +1245,7 @@
     { art: ['apple', '➜', 'kid-mo'], title: 'Feed your friends',
       text: 'Drag food onto a friend’s mouth. Munch munch! The cat likes snacks too.' },
     { art: ['👕', '👗', '➜', 'kid-pip'], title: 'Try on clothes',
-      text: 'Tap the wardrobe to open it. Bring a friend close, then tap the clothes on a hanger to swap outfits!' },
+      text: 'Tap the wardrobe to open it. Bring a friend close, then tap clothes on a hanger or a hat on the shelf to swap!' },
     { art: ['crown', 'teddy', '➜', 'kid-juno'], title: 'Dress up and share',
       text: 'Drop a hat, crown or bow on a friend’s head. Drop a toy on their hand to give it to them.' },
     { art: ['kid-bo', '💤'], title: 'Bedtime',

@@ -94,6 +94,13 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
     hook: document.querySelector('[data-f="hook0"]').innerHTML.includes('#4aa3ff'),
   }));
   check('hanger swaps outfits', swapped.pip && swapped.hook, JSON.stringify(swapped));
+  // Hat shelf: Pip swaps his crown for the party hat in the first spot.
+  const itemsBefore = await page.locator('.item').count();
+  const hat0 = await box('[data-f="hat0"]');
+  await page.mouse.click(hat0.x + hat0.width / 2, hat0.y + hat0.height / 2);
+  await page.waitForTimeout(500);
+  check('hat shelf swaps hats', await page.evaluate(() => document.querySelector('[data-f="hat0"]').innerHTML.includes('#ffc83d'))
+    && (await page.locator('.item').count()) === itemsBefore);
 
   // The cashier (id 23) stays at the till: dragging him does nothing.
   const gus = await box('.ent[data-id="23"]');
