@@ -201,17 +201,19 @@
   // Coordinates are world units: x/y is the top-left corner.
   const FURN = [
     // ---- Bedroom (room 0)
-    { room: 0, deco: true, x: 120, y: 110, w: 200, h: 170, svg: `<rect width="200" height="170" rx="12" fill="#fff"/><rect x="10" y="10" width="180" height="150" rx="6" fill="#9fd8ff"/><circle cx="140" cy="52" r="18" fill="#fff6a8"/><path d="M100 10 V160 M10 85 H190" stroke="#fff" stroke-width="8"/><path d="M0 0 H44 Q22 80 32 170 H0Z" fill="#ff9fb8"/><path d="M200 0 H156 Q178 80 168 170 H200Z" fill="#ff9fb8"/>` },
+    { room: 0, deco: true, x: 330, y: 180, w: 200, h: 170, svg: `<rect width="200" height="170" rx="12" fill="#fff"/><rect x="10" y="10" width="180" height="150" rx="6" fill="#9fd8ff"/><circle cx="140" cy="52" r="18" fill="#fff6a8"/><path d="M100 10 V160 M10 85 H190" stroke="#fff" stroke-width="8"/><path d="M0 0 H44 Q22 80 32 170 H0Z" fill="#ff9fb8"/><path d="M200 0 H156 Q178 80 168 170 H200Z" fill="#ff9fb8"/>` },
     { room: 0, deco: true, x: 640, y: 80, w: 130, h: 110, svg: `<rect width="130" height="110" rx="8" fill="#ffd23f"/><rect x="10" y="10" width="110" height="90" rx="4" fill="#fff"/><path d="M65 26 L73 46 L95 47 L78 60 L84 82 L65 70 L46 82 L52 60 L35 47 L57 46Z" fill="#ff7eb6"/>` },
     { room: 0, deco: true, x: 250, y: 592, w: 320, h: 60, svg: `<ellipse cx="160" cy="30" rx="160" ry="30" fill="#b6a3ff"/><ellipse cx="160" cy="30" rx="120" ry="20" fill="#d3c7ff"/>` },
     // The wardrobe opens to show a hat shelf and a rail of clothes (the hangers are added in buildWorld).
-    { room: 0, id: 'wardrobe', action: 'wardrobe', x: 50, y: 220, w: 240, h: 330,
-      surfaces: [{ x1: 56, x2: 284, top: 220 }],
-      svg: `<rect width="240" height="320" rx="14" fill="#c98a4b"/><rect x="10" y="12" width="220" height="290" rx="8" fill="#6b3f1a"/>
-        <rect x="10" y="74" width="220" height="10" fill="#c98a4b"/><rect x="14" y="92" width="212" height="6" rx="3" fill="#d9dde6"/>
-        <g class="ldoor"><rect x="10" y="12" width="108" height="290" rx="8" fill="#e0a868"/><circle cx="104" cy="160" r="6" fill="#7a4a1f"/>${heartPath(64, 70, 12, '#ff9fb8')}</g>
-        <g class="rdoor"><rect x="122" y="12" width="108" height="290" rx="8" fill="#e0a868"/><circle cx="136" cy="160" r="6" fill="#7a4a1f"/>${heartPath(176, 70, 12, '#ff9fb8')}</g>
-        <rect x="14" y="316" width="20" height="14" fill="#7a4a1f"/><rect x="206" y="316" width="20" height="14" fill="#7a4a1f"/>` },
+    // Tall enough for big, easy-to-tap hat spots (2 rows of 2) above the rail of hangers.
+    { room: 0, id: 'wardrobe', action: 'wardrobe', x: 40, y: 100, w: 270, h: 450,
+      surfaces: [{ x1: 46, x2: 304, top: 100 }],
+      svg: `<rect width="270" height="438" rx="14" fill="#c98a4b"/><rect x="10" y="12" width="250" height="412" rx="8" fill="#6b3f1a"/>
+        <rect x="10" y="94" width="250" height="8" fill="#c98a4b"/><rect x="10" y="176" width="250" height="8" fill="#c98a4b"/>
+        <rect x="14" y="190" width="242" height="6" rx="3" fill="#d9dde6"/>
+        <g class="ldoor"><rect x="10" y="12" width="123" height="412" rx="8" fill="#e0a868"/><circle cx="120" cy="220" r="7" fill="#7a4a1f"/>${heartPath(71, 90, 14, '#ff9fb8')}</g>
+        <g class="rdoor"><rect x="137" y="12" width="123" height="412" rx="8" fill="#e0a868"/><circle cx="150" cy="220" r="7" fill="#7a4a1f"/>${heartPath(198, 90, 14, '#ff9fb8')}</g>
+        <rect x="14" y="436" width="22" height="14" fill="#7a4a1f"/><rect x="234" y="436" width="22" height="14" fill="#7a4a1f"/>` },
     { room: 0, id: 'toybox', action: 'toybox', x: 322, y: 474, w: 150, h: 96,
       surfaces: [{ x1: 326, x2: 464, top: 480 }],
       svg: `<rect y="18" width="150" height="78" rx="10" fill="#ff7eb6"/><circle cx="40" cy="58" r="12" fill="#ffd23f"/><path d="M75 44 L86 68 H64Z" fill="#7ec8ff"/><rect x="100" y="47" width="22" height="22" rx="4" fill="#3fbf8f"/><rect class="lid" y="4" width="150" height="20" rx="8" fill="#ff5d8f"/>` },
@@ -337,7 +339,7 @@
     const body = g.type === 'dress'
       ? `<path d="M26 26 Q36 34 46 26 L54 34 L48 62 L68 168 Q36 176 4 168 L24 62 L18 34Z" fill="${g.color}"/>${patternSVG(g.pattern, 'hgown')}`
       : `<path d="M14 32 L26 26 Q36 34 46 26 L58 32 L70 50 L58 58 L56 54 V100 H16 V54 L14 58 L2 50Z" fill="${g.color}"/>${patternSVG(g.pattern, 'hshirt')}`;
-    return svg(72, 200, hanger + body);
+    return svg(80, 200, `<g transform="translate(4 0)">${hanger + body}</g>`);
   }
   const renderHooks = () => hooks.forEach((g, i) => { furnById['hook' + i].el.innerHTML = garmentSVG(g); });
   // The hat shelf at the top of the open wardrobe: four spots, each holding a hat or nothing.
@@ -345,9 +347,9 @@
   let hatSlots = [...HATS_START];
   const validHat = (k) => k === null || (typeof k === 'string' && ART[k] && ART[k].wear != null);
   function hatSlotSVG(k) {
-    if (!k) return svg(55, 58, '<ellipse cx="27" cy="54" rx="18" ry="3" fill="#000" opacity=".18"/>');
-    const a = ART[k], s = Math.min(48 / a.w, 50 / a.h);
-    return svg(55, 58, a.svg.replace('<svg ', `<svg x="${(55 - a.w * s) / 2}" y="${56 - a.h * s}" width="${a.w * s}" height="${a.h * s}" `));
+    if (!k) return svg(125, 80, '<ellipse cx="62" cy="76" rx="30" ry="4" fill="#000" opacity=".18"/>');
+    const a = ART[k], s = Math.min(84 / a.w, 62 / a.h);
+    return svg(125, 80, a.svg.replace('<svg ', `<svg x="${(125 - a.w * s) / 2}" y="${78 - a.h * s}" width="${a.w * s}" height="${a.h * s}" `));
   }
   const renderHats = () => hatSlots.forEach((k, i) => { furnById['hat' + i].el.innerHTML = hatSlotSVG(k); });
   function setWardrobe(open) {
@@ -374,7 +376,7 @@
     let best = null, bd = Infinity;
     for (const e of ents) {
       if (!isKid(e) || e.drag || e.x > 1000) continue;
-      const d = Math.abs(e.x - 170) + Math.abs(e.y - 560) * 0.5;
+      const d = Math.abs(e.x - 175) + Math.abs(e.y - 560) * 0.5;
       if (d < bd) { bd = d; best = e; }
     }
     return best;
@@ -623,8 +625,8 @@
       world.appendChild(el);
     }
     // Inside the wardrobe: three hangers and the hat shelf, shown when the doors are open.
-    const closet = hooks.map((_, i) => ({ id: 'hook' + i, action: 'hook', i, room: 0, x: 62 + i * 72, y: 312, w: 72, h: 200 }));
-    hatSlots.forEach((_, i) => closet.push({ id: 'hat' + i, action: 'hat', i, room: 0, x: 60 + i * 55, y: 232, w: 55, h: 58 }));
+    const closet = hooks.map((_, i) => ({ id: 'hook' + i, action: 'hook', i, room: 0, x: 55 + i * 80, y: 288, w: 80, h: 200 }));
+    hatSlots.forEach((_, i) => closet.push({ id: 'hat' + i, action: 'hat', i, room: 0, x: 50 + (i % 2) * 125, y: 114 + Math.floor(i / 2) * 82, w: 125, h: 80 }));
     for (const f of closet) {
       const el = document.createElement('div');
       el.className = 'furn tappable closet';
