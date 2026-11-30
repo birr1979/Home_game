@@ -199,7 +199,7 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
       await sp.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       await sp.waitForTimeout(300);
     }
-    const said = await sp.evaluate(() => window.__said);
+    const said = await sp.evaluate(() => window.__said.filter((s) => s.trim())); // skip the silent unlock word
     check('chalkboard letters are spoken', said.length === 2 && /^([A-Z]|ay)$/.test(said[0]) && said[1].length > 0, JSON.stringify(said));
     await sctx.close();
   }

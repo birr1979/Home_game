@@ -490,21 +490,41 @@
   }
   // Speaks a word with the device's built-in voice (nothing downloaded). Returns false when it can't,
   // for example when there's no voice for that language (lang is 'en' or 'am').
+  let lastWord = null; // keeps the utterance alive until it's spoken (some browsers drop unreferenced ones)
   function say(text, lang) {
     if (muted || !text || !('speechSynthesis' in window)) return false;
     try {
       const voice = speechSynthesis.getVoices().find((v) => (v.lang || '').toLowerCase().startsWith(lang));
       if (!voice && lang !== 'en') return false;
-      speechSynthesis.cancel();
+      // iPhone can drop a word spoken straight after cancel(), so only cancel when something is still talking.
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      speechSynthesis.resume(); // iPhone can leave speech stuck "paused" after the app was in the background
       const u = new SpeechSynthesisUtterance(text);
       u.lang = voice ? voice.lang : 'en-US';
       if (voice) u.voice = voice;
       u.rate = 0.8;
       u.pitch = 1.15;
+      u.volume = 1;
+      lastWord = u;
       speechSynthesis.speak(u);
       return true;
     } catch (_) { return false; }
   }
+  // iPhone only lets a page talk after it has spoken once during a tap (touchend / click).
+  // So on those taps, say a silent word until speech has really started once.
+  let speechReady = false;
+  function unlockSpeech() {
+    if (speechReady || muted || !('speechSynthesis' in window)) return;
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.addEventListener('start', () => { speechReady = true; });
+      u.addEventListener('end', () => { speechReady = true; });
+      lastWord = u;
+      speechSynthesis.speak(u);
+    } catch (_) { /* ignore */ }
+  }
+  for (const evt of ['touchend', 'click']) addEventListener(evt, unlockSpeech, { passive: true });
   // Some browsers load their voice list late; asking early gets it ready.
   try { if ('speechSynthesis' in window) speechSynthesis.getVoices(); } catch (_) { /* ignore */ }
 
