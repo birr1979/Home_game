@@ -81,6 +81,20 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
   const fridgeNow = await page.textContent('#stock-fridge');
   check('scanning at the market refills the fridge', fridgeNow === '1', `fridge shows ${fridgeNow}`);
 
+  // Wardrobe: tapping opens the doors; tapping a hanger swaps outfits with the nearest friend (Pip).
+  const ward = await box('[data-f="wardrobe"]');
+  await page.mouse.click(ward.x + ward.width / 2, ward.y + ward.height * 0.5);
+  await page.waitForTimeout(400);
+  check('wardrobe opens to show clothes', await page.isVisible('[data-f="hook0"]'));
+  const hook = await box('[data-f="hook0"]');
+  await page.mouse.click(hook.x + hook.width / 2, hook.y + hook.height * 0.3);
+  await page.waitForTimeout(300);
+  const swapped = await page.evaluate(() => ({
+    pip: document.querySelector('.ent[data-id="1"]').innerHTML.includes('#ff5d8f'),
+    hook: document.querySelector('[data-f="hook0"]').innerHTML.includes('#4aa3ff'),
+  }));
+  check('hanger swaps outfits', swapped.pip && swapped.hook, JSON.stringify(swapped));
+
   // The cashier (id 23) stays at the till: dragging him does nothing.
   const gus = await box('.ent[data-id="23"]');
   await page.mouse.move(gus.x + gus.width / 2, gus.y + gus.height * 0.4);

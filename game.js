@@ -41,9 +41,32 @@
   };
 
   // A long gown in place of shirt and trousers.
+  // A heart centred on (cx, cy), about 2s wide.
+  const heartPath = (cx, cy, s, fill) => `<path d="M${cx} ${cy + s * 0.9} C${cx - s * 1.6} ${cy - s * 0.1} ${cx - s * 0.6} ${cy - s * 1.2} ${cx} ${cy - s * 0.35} C${cx + s * 0.6} ${cy - s * 1.2} ${cx + s * 1.6} ${cy - s * 0.1} ${cx} ${cy + s * 0.9}Z" fill="${fill}"/>`;
+  // Patterns for clothes: drawn on a shirt or a gown (on a friend or on a hanger).
+  function patternSVG(p, where) {
+    const W = 'fill="#fff" opacity=".7"';
+    const spots = {
+      shirt: { dots: [[42, 118], [66, 114], [54, 134], [76, 136], [40, 146]], stripes: [114, 128, 142], heart: [60, 128, 10] },
+      gown: { dots: [[44, 150], [70, 140], [58, 176], [30, 192], [86, 186], [62, 204]], stripes: [150, 180], heart: [60, 158, 11] },
+      hshirt: { dots: [[26, 50], [46, 48], [36, 66], [24, 82], [48, 84]], stripes: [52, 68, 84], heart: [36, 64, 10] },
+      hgown: { dots: [[30, 70], [44, 66], [36, 96], [22, 130], [50, 126], [36, 150]], stripes: [100, 140], heart: [36, 90, 10] },
+    }[where];
+    if (p === 'dots') return spots.dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" ${W}/>`).join('');
+    if (p === 'heart') return heartPath(...spots.heart, '#fff');
+    if (p === 'stripes') {
+      return spots.stripes.map((y) => {
+        // stripes follow the outline: straight on a shirt, widening down a gown
+        const half = where === 'shirt' ? 32 : where === 'hshirt' ? 19 : where === 'gown' ? 24 + (y - 100) * 0.26 : 10 + (y - 60) * 0.2;
+        const cx = where === 'shirt' || where === 'gown' ? 60 : 36;
+        return `<rect x="${cx - half}" y="${y}" width="${half * 2}" height="6" ${W}/>`;
+      }).join('');
+    }
+    return '';
+  }
+
   function gownSVG(c) {
-    const dots = c.dots ? [[44, 150], [70, 140], [58, 176], [30, 192], [86, 186], [62, 204]]
-      .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#fff" opacity=".8"/>`).join('') : '';
+    const dots = patternSVG(c.pattern || (c.dots ? 'dots' : 'plain'), 'gown');
     const hem = Array.from({ length: 9 }, (_, i) => `<circle cx="${12 + i * 12}" cy="${210 - Math.abs(4 - i) * 0.6}" r="7" fill="${c.trim}"/>`).join('');
     return `
       <ellipse cx="46" cy="216" rx="12" ry="5" fill="#3a3346"/><ellipse cx="74" cy="216" rx="12" ry="5" fill="#3a3346"/>
@@ -67,6 +90,7 @@
       <rect x="12" y="110" width="18" height="56" rx="9" fill="${c.shirt}"/><circle cx="21" cy="168" r="9" fill="${c.skin}"/>
       <rect x="90" y="110" width="18" height="56" rx="9" fill="${c.shirt}"/><circle cx="99" cy="168" r="9" fill="${c.skin}"/>
       <rect x="26" y="100" width="68" height="88" rx="26" fill="${c.shirt}"/>
+      ${patternSVG(c.pattern, 'shirt')}
       <rect x="26" y="160" width="68" height="28" rx="12" fill="${c.pants}"/>
       ${c.apron ? `<path d="M36 108 H84 V184 Q60 192 36 184Z" fill="${c.apron}"/><path d="M36 108 L30 100 M84 108 L90 100" stroke="${c.apron}" stroke-width="5" stroke-linecap="round"/><rect x="66" y="124" width="12" height="8" rx="2" fill="#fff"/>` : ''}`;
     const hairFront = {
@@ -180,10 +204,15 @@
     { room: 0, deco: true, x: 120, y: 110, w: 200, h: 170, svg: `<rect width="200" height="170" rx="12" fill="#fff"/><rect x="10" y="10" width="180" height="150" rx="6" fill="#9fd8ff"/><circle cx="140" cy="52" r="18" fill="#fff6a8"/><path d="M100 10 V160 M10 85 H190" stroke="#fff" stroke-width="8"/><path d="M0 0 H44 Q22 80 32 170 H0Z" fill="#ff9fb8"/><path d="M200 0 H156 Q178 80 168 170 H200Z" fill="#ff9fb8"/>` },
     { room: 0, deco: true, x: 640, y: 80, w: 130, h: 110, svg: `<rect width="130" height="110" rx="8" fill="#ffd23f"/><rect x="10" y="10" width="110" height="90" rx="4" fill="#fff"/><path d="M65 26 L73 46 L95 47 L78 60 L84 82 L65 70 L46 82 L52 60 L35 47 L57 46Z" fill="#ff7eb6"/>` },
     { room: 0, deco: true, x: 250, y: 592, w: 320, h: 60, svg: `<ellipse cx="160" cy="30" rx="160" ry="30" fill="#b6a3ff"/><ellipse cx="160" cy="30" rx="120" ry="20" fill="#d3c7ff"/>` },
-    { room: 0, id: 'wardrobe', action: 'wardrobe', x: 60, y: 220, w: 180, h: 330,
-      surfaces: [{ x1: 66, x2: 234, top: 220 }],
-      svg: `<rect width="180" height="320" rx="14" fill="#c98a4b"/><rect x="10" y="12" width="76" height="290" rx="8" fill="#e0a868"/><rect x="94" y="12" width="76" height="290" rx="8" fill="#e0a868"/><circle cx="76" cy="160" r="6" fill="#7a4a1f"/><circle cx="104" cy="160" r="6" fill="#7a4a1f"/><path d="M48 66 c-8-10 -22 0 0 16 c22-16 8-26 0-16z" fill="#ff9fb8"/><path d="M132 66 c-8-10 -22 0 0 16 c22-16 8-26 0-16z" fill="#ff9fb8"/><rect x="14" y="316" width="20" height="14" fill="#7a4a1f"/><rect x="146" y="316" width="20" height="14" fill="#7a4a1f"/>` },
-    { room: 0, id: 'toybox', action: 'toybox', x: 320, y: 474, w: 150, h: 96,
+    // The wardrobe opens to show a hat shelf and a rail of clothes (the hangers are added in buildWorld).
+    { room: 0, id: 'wardrobe', action: 'wardrobe', x: 50, y: 220, w: 240, h: 330,
+      surfaces: [{ x1: 56, x2: 284, top: 220 }],
+      svg: `<rect width="240" height="320" rx="14" fill="#c98a4b"/><rect x="10" y="12" width="220" height="290" rx="8" fill="#6b3f1a"/>
+        <rect x="10" y="74" width="220" height="10" fill="#c98a4b"/><rect x="14" y="92" width="212" height="6" rx="3" fill="#d9dde6"/>
+        <g class="ldoor"><rect x="10" y="12" width="108" height="290" rx="8" fill="#e0a868"/><circle cx="104" cy="160" r="6" fill="#7a4a1f"/>${heartPath(64, 70, 12, '#ff9fb8')}</g>
+        <g class="rdoor"><rect x="122" y="12" width="108" height="290" rx="8" fill="#e0a868"/><circle cx="136" cy="160" r="6" fill="#7a4a1f"/>${heartPath(176, 70, 12, '#ff9fb8')}</g>
+        <rect x="14" y="316" width="20" height="14" fill="#7a4a1f"/><rect x="206" y="316" width="20" height="14" fill="#7a4a1f"/>` },
+    { room: 0, id: 'toybox', action: 'toybox', x: 322, y: 474, w: 150, h: 96,
       surfaces: [{ x1: 326, x2: 464, top: 480 }],
       svg: `<rect y="18" width="150" height="78" rx="10" fill="#ff7eb6"/><circle cx="40" cy="58" r="12" fill="#ffd23f"/><path d="M75 44 L86 68 H64Z" fill="#7ec8ff"/><rect x="100" y="47" width="22" height="22" rx="4" fill="#3fbf8f"/><rect class="lid" y="4" width="150" height="20" rx="8" fill="#ff5d8f"/>` },
     { room: 0, id: 'bed', x: 560, y: 400, w: 360, h: 170,
@@ -291,6 +320,62 @@
   let scale = 1, offY = 0, camX = 0, camTarget = null;
   const pointers = new Map();
   const byId = (id) => ents.find((e) => e.id === +id);
+
+  /* ---------- Wardrobe: hangers of clothes to swap ---------- */
+  const HOOKS_START = [
+    { type: 'shirt', color: '#ff5d8f', pattern: 'stripes' },
+    { type: 'dress', color: '#ffd23f', pattern: 'dots' },
+    { type: 'shirt', color: '#3fbf8f', pattern: 'heart' },
+  ];
+  let hooks = HOOKS_START.map((g) => ({ ...g }));
+  const validGarment = (g) => g && (g.type === 'shirt' || g.type === 'dress') && /^#[0-9a-f]{3,8}$/i.test(g.color)
+    && ['plain', 'dots', 'stripes', 'heart'].includes(g.pattern);
+
+  // One piece of clothing on a hanger (72 x 200, the hook at the top touches the rail).
+  function garmentSVG(g) {
+    const hanger = `<path d="M36 2 q7 0 7 6 q0 6 -7 8 V20" stroke="#9aa1ad" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 32 L36 20 L64 32" stroke="#9aa1ad" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const body = g.type === 'dress'
+      ? `<path d="M26 26 Q36 34 46 26 L54 34 L48 62 L68 168 Q36 176 4 168 L24 62 L18 34Z" fill="${g.color}"/>${patternSVG(g.pattern, 'hgown')}`
+      : `<path d="M14 32 L26 26 Q36 34 46 26 L58 32 L70 50 L58 58 L56 54 V100 H16 V54 L14 58 L2 50Z" fill="${g.color}"/>${patternSVG(g.pattern, 'hshirt')}`;
+    return svg(72, 200, hanger + body);
+  }
+  const renderHooks = () => hooks.forEach((g, i) => { furnById['hook' + i].el.innerHTML = garmentSVG(g); });
+  // The little hat shelf at the top of the open wardrobe.
+  function hatShelfSVG() {
+    return svg(220, 58, ['partyhat', 'crown', 'cap', 'bow'].map((k, i) => {
+      const a = ART[k], s = Math.min(46 / a.w, 48 / a.h);
+      return a.svg.replace('<svg ', `<svg x="${10 + i * 52 + (46 - a.w * s) / 2}" y="${56 - a.h * s}" width="${a.w * s}" height="${a.h * s}" `);
+    }).join(''));
+  }
+  function setWardrobe(open) {
+    furnById.wardrobe.el.classList.toggle('opened', open);
+    document.querySelectorAll('.closet').forEach((el) => el.classList.toggle('shown', open));
+  }
+
+  const isKid = (e) => e.kind.startsWith('kid-') && !e.a.fixed;
+  function outfitOf(e) {
+    if (e.outfit) return e.outfit;
+    const c = PEOPLE[e.kind.slice(4)];
+    return c.dress ? { type: 'dress', color: c.dress, pattern: c.dots ? 'dots' : 'plain' } : { type: 'shirt', color: c.shirt, pattern: 'plain' };
+  }
+  // Redraws a friend wearing their current outfit (a shirt keeps their own trousers).
+  function dressChar(e) {
+    const c = PEOPLE[e.kind.slice(4)], o = outfitOf(e);
+    const look = o.type === 'dress'
+      ? { ...c, dress: o.color, trim: c.trim || '#fff', dots: false, pattern: o.pattern }
+      : { ...c, dress: null, shirt: o.color, pants: c.pants || '#34455e', pattern: o.pattern };
+    e.el.innerHTML = personSVG(look) + '<span class="zzz">z</span>';
+  }
+  // The friend standing closest to the wardrobe is the one who tries things on.
+  function nearestFriend() {
+    let best = null, bd = Infinity;
+    for (const e of ents) {
+      if (!isKid(e) || e.drag || e.x > 1000) continue;
+      const d = Math.abs(e.x - 170) + Math.abs(e.y - 560) * 0.5;
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  }
 
   /* ================= Sound (synthesised, no files needed) ================= */
   let actx = null;
@@ -534,6 +619,19 @@
       for (const s of f.surfaces || []) surfaces.push(s);
       world.appendChild(el);
     }
+    // Inside the wardrobe: three hangers and the hat shelf, shown when the doors are open.
+    const closet = hooks.map((_, i) => ({ id: 'hook' + i, action: 'hook', i, room: 0, x: 62 + i * 72, y: 312, w: 72, h: 200 }));
+    closet.push({ id: 'hatshelf', action: 'hatshelf', room: 0, x: 60, y: 232, w: 220, h: 58 });
+    for (const f of closet) {
+      const el = document.createElement('div');
+      el.className = 'furn tappable closet';
+      Object.assign(el.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px', zIndex: 2 });
+      el.dataset.f = f.id;
+      furnById[f.id] = { ...f, el };
+      world.appendChild(el);
+    }
+    furnById.hatshelf.el.innerHTML = hatShelfSVG();
+    renderHooks();
     for (const [k, s] of Object.entries(STOCK)) {
       const b = document.createElement('div');
       b.className = 'badge';
@@ -779,7 +877,21 @@
   }
 
   const ACTIONS = {
-    wardrobe() { spawn(pick(HATS), 150, 430, rand(3, 7), rand(-10, -6)); sfx.spawn(); },
+    wardrobe(f) { setWardrobe(!f.el.classList.contains('opened')); sfx.click(); },
+    hatshelf() { spawn(pick(HATS), 170, 300, rand(3, 7), rand(-10, -6)); sfx.spawn(); },
+    // Swap: the nearest friend puts on what's on the hanger, and their old clothes go on the hanger.
+    hook(f) {
+      const e = nearestFriend();
+      if (!e) { fx(f.x + 36, f.y + 40, '🙋'); sfx.empty(); return; }
+      const old = outfitOf(e);
+      e.outfit = hooks[f.i];
+      hooks[f.i] = old;
+      dressChar(e);
+      renderHooks();
+      bump(e.el, 'hop', 460);
+      sfx.sparkle();
+      fx(e.x, e.y - e.a.h - 10, '✨');
+    },
     toybox(f) { bump(f.el, 'open', 500); spawn(pick(TOYS), 395, 470, rand(-5, 5), rand(-17, -12)); sfx.spawn(); },
     fridge(f) { bump(f.el, 'open', 700); if (!take('fridge')) return; spawn(pick(FOODS), 1150, 430, rand(4, 8), rand(-9, -5)); sfx.spawn(); },
     oven() {
@@ -942,12 +1054,13 @@
         friends2: true,
         market: true,
         stock,
+        hooks,
         dark: rooms.map((r) => r.dark),
         cam: Math.round(camX),
         ents: ents.map((e) => ({
           id: e.id, k: e.kind, x: Math.round(e.x),
           y: Math.round(e.falling ? e.floorY : e.y),
-          a: e.attachedTo, s: e.slot, t: e.tag,
+          a: e.attachedTo, s: e.slot, t: e.tag, o: e.outfit || undefined,
         })),
       }));
     } catch (_) { /* storage blocked: the game still works, it just won't remember */ }
@@ -972,6 +1085,7 @@
       if (!ART[d.k]) continue;
       const e = makeEnt(d.k, d.x, d.y, d.id);
       e.tag = d.t || null;
+      if (isKid(e) && validGarment(d.o)) { e.outfit = d.o; dressChar(e); }
       if (e.a.char) e.el.classList.toggle('sleep', e.tag === 'bed');
       nextId = Math.max(nextId, d.id + 1);
     }
@@ -982,6 +1096,10 @@
     if (!data.friends2) addNewFriends();
     if (!data.market) addCashier();
     for (const e of ents) if (e.a.fixed) { e.x = GUS_SPOT.x; e.y = GUS_SPOT.y; e.tag = null; } // back to the till
+    if (Array.isArray(data.hooks) && data.hooks.length === HOOKS_START.length && data.hooks.every(validGarment)) {
+      hooks = data.hooks.map((g) => ({ type: g.type, color: g.color, pattern: g.pattern }));
+      renderHooks();
+    }
     if (data.stock) for (const k in STOCK) if (typeof data.stock[k] === 'number') stock[k] = clamp(data.stock[k], 0, STOCK_MAX);
     (data.dark || []).forEach((v, i) => { if (rooms[i]) rooms[i].dark = !!v; });
     if (typeof data.cam === 'number') camX = data.cam;
@@ -1031,6 +1149,9 @@
     rooms.forEach((r) => (r.dark = false));
     resetStock();
     showAllStock();
+    hooks = HOOKS_START.map((g) => ({ ...g }));
+    renderHooks();
+    setWardrobe(false);
     setupDefault();
     applyRooms();
     goRoom(0);
@@ -1092,6 +1213,8 @@
       text: 'Touch a friend and move your finger to carry them anywhere. Let go to put them down.' },
     { art: ['apple', '➜', 'kid-mo'], title: 'Feed your friends',
       text: 'Drag food onto a friend’s mouth. Munch munch! The cat likes snacks too.' },
+    { art: ['👕', '👗', '➜', 'kid-pip'], title: 'Try on clothes',
+      text: 'Tap the wardrobe to open it. Bring a friend close, then tap the clothes on a hanger to swap outfits!' },
     { art: ['crown', 'teddy', '➜', 'kid-juno'], title: 'Dress up and share',
       text: 'Drop a hat, crown or bow on a friend’s head. Drop a toy on their hand to give it to them.' },
     { art: ['kid-bo', '💤'], title: 'Bedtime',
