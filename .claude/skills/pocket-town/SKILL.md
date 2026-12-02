@@ -13,13 +13,22 @@ folder and shows a **breadcrumb bar** (🏠 Home › 🤖 Dash Robot › 🔤 Si
 - **Add a game:** new folder with `index.html` (copy `dash/index.html`'s head and header), an entry in `HOME_GAMES`, its files in `sw.js` `ASSETS`, bump `CACHE`, and a test.
 - Pages in folders register the root service worker with `registerServiceWorker('../sw.js', '../')` (Pocket Town does the same in `town/game.js`).
 
+## Baby Learn (`baby/`)
+
+Flash cards for the user's baby (6 months old in Dec 2026). **Do not put the child's name in this section**, because the site is public.
+- `cards.js`: content. Each card is `{e | svg, w, s, bg?, fg?, n?, big?, quiet?}`. `CATEGORIES` holds the menu tiles; `kind` is `party`, `songs` or `mix`, and anything else is flash cards.
+- `baby.js` has the launch screen (logo letters, floating pictures, tiles), `open`/`close` of the full-screen `#stage`, `show()` for a card (chime + `speechSynthesis`), the tap party, and lullabies (`MusicBox.renderSong` on an `<audio>` element).
+- Input rules: a tap anywhere goes next, with a 650 ms guard against fast double taps. Swiping goes back or forward. Leaving needs a 900 ms hold on `#back`. Esc and the arrow keys work for grown-ups. Hash routes `#animals` etc. drive everything.
+- Each category tap requests full screen and a wake lock where available (not on iPhone Safari, where Add to Home Screen gives full screen).
+- Keep cards big, bright and short. Only use emoji that render on both Windows and iPhone (Emoji 12 or older).
+
 ## Dash Robot (`dash/`)
 
 Plays with a Wonder Workshop Dash over **Web Bluetooth** (Chrome/Edge on Windows, Mac, ChromeOS, Android; never iPhone/iPad Safari).
 Ported from the user's Python project `D:\DASH ROBOT` (bleak + morseapi protocol), which works on the real robot.
 
 - `dash.js`: Bluetooth (`SERVICE af237777-...`, command characteristic `af230002-...`, `soundPayload`, `movePayload`, a write queue), `start()`/`stopAll()` runs (one at a time; STOP aborts waits and timers), `MOVES` (same as Python `moves.py`), songs (`parseNotes`, `renderSong` to a WAV on an `<audio>` element, `songDance`), speech (`speechSynthesis`), `perform()` (absolute clock so the dance stays in time with the song), sections with hash routes `#dances #songs #words #sounds #moves`.
-- `data.js` is **generated** from the Python project (dances JSON with `baby: true`, `KIDS_SONGS`, sound lists, sight words). Change content there and regenerate, or edit `data.js` directly and say so.
+- `data.js` is **generated** from the Python project (dances JSON with `baby: true`, sound lists, sight words). The songs (`SONGS`) and the music box (`MusicBox.parseNotes/songBeats/renderSong`) live in `shared/musicbox.js`, shared with Baby Learn. Change content there and regenerate, or edit `data.js` directly and say so.
 - Rules from the family: the bright white **eye light always stays off** (`setBrightness(x, 0)`), lights stay soft (slider 5-60%), every travelling move returns to its start (within ~50 cm). Dash's speaker only plays its built-in sounds and 10 Wonder-app recordings (`VOICE0`-`VOICE9`); songs and words play from the device.
 - Without a robot everything except Dash's sounds still works, and the mini Dash in the bottom bar mirrors lights and head.
 
@@ -131,12 +140,13 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 
 Run these before every push.
 
-1. **Syntax**: `for f in town/game.js sw.js shared/home.js dash/dash.js dash/data.js; do node --check $f || break; done`
+1. **Syntax**: `for f in town/game.js sw.js shared/*.js dash/*.js baby/*.js; do node --check $f || break; done`
 2. **Smoke test** with Playwright. It drives the installed Microsoft Edge, or falls back to Chromium. Install Playwright in a scratch folder, *not* in the repo:
    ```sh
    cd <scratchpad> && npm init -y >/dev/null && npm install --silent playwright@1.50.1
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/smoke-test.cjs "http://127.0.0.1:8765/town/"
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/hub-dash-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
+   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/baby-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    ```
    Serve the repo first (`python -m http.server 8765 --bind 127.0.0.1`). `hub-dash-test.cjs` checks the hub, breadcrumbs,
    every Dash section, and the exact Bluetooth bytes Dash receives, using a pretend Dash (fake `navigator.bluetooth`).

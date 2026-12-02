@@ -6,6 +6,7 @@ where you are and takes you back with one tap.
 
 | Game | Folder | What it is |
 | --- | --- | --- |
+| Baby Learn | `baby/` | Big flash cards for babies, a tap party and lullabies |
 | Pocket Town | `town/` | A pretend-play sandbox (below) |
 | Dash Robot | `dash/` | Make a Wonder Workshop Dash robot dance, sing along and teach sight words |
 
@@ -14,6 +15,21 @@ where you are and takes you back with one tap.
 1. Make a folder with its own `index.html` (copy `dash/index.html` for the header, breadcrumbs and styles).
 2. Add it to `HOME_GAMES` in `shared/home.js`, and call `renderCrumbs(...)` on its page.
 3. Add its files to `ASSETS` in `sw.js` and bump `CACHE`.
+
+## Baby Learn
+
+Made for a baby on a grown-up's lap. The launch screen has 15 big tiles: Animals, Colours, Numbers, ABC,
+Shapes, Food, Vehicles, My Body, First Words, Nature, Robots & AI, **Look & See** (black, white and red
+patterns, which young babies see best), **Tap Party** (every tap makes a burst and a note), **Lullabies**
+and **Surprise!** (a mix of everything).
+
+- Each card fills the screen with a big picture and word, and the device's voice says it.
+- A tap **anywhere** goes to the next card (fast double taps count once), and swiping goes back or forward.
+- ▶ plays the cards by itself, and 🔊 mutes.
+- To leave, **hold** the ⬅ button for a second, so little hands can't exit by accident.
+- Where the device allows it, cards go full screen and the screen stays awake.
+
+Content is in `baby/cards.js`.
 
 ## Dash Robot
 
@@ -58,7 +74,9 @@ The town is saved automatically on the device. ↺ starts it over.
 | `shared/app.css`, `shared/crumbs.css` | Look of the Home and Dash pages; the breadcrumb bar (used by every page) |
 | `town/index.html`, `town/style.css`, `town/game.js` | Pocket Town: page, rooms and UI, and all its art, physics, sound and saving |
 | `dash/index.html`, `dash/dash.css`, `dash/dash.js` | Dash Robot: page, styles, and Bluetooth, moves, songs, speech and sections |
-| `dash/data.js` | Dash content: dances, songs, sight words and sound names |
+| `dash/data.js` | Dash content: dances, sight words and sound names |
+| `shared/musicbox.js` | Kids' songs and the music box that plays them (Dash and Baby Learn) |
+| `baby/index.html`, `baby/baby.css`, `baby/baby.js`, `baby/cards.js` | Baby Learn: page, styles, logic and card content |
 | `sw.js` | Service worker that makes every game work offline |
 | `manifest.webmanifest`, `icons/` | Lets the app be installed to the home screen |
 | `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |

@@ -30,7 +30,7 @@ const fakeBluetooth = () => {
 
   // Home hub
   await page.goto(BASE);
-  check('hub shows 2 games + next idea', (await page.locator('.tile').count()) === 3);
+  check('hub shows 3 games + next idea', (await page.locator('.tile').count()) === 4);
   check('hub breadcrumb is Home', (await page.textContent('#crumbs')).trim() === '🏠Home');
   if (OUT) await page.screenshot({ path: `${OUT}/hub-desktop.png` });
 
@@ -59,6 +59,7 @@ const fakeBluetooth = () => {
   // Dances section, start a dance, then STOP
   await page.click('a.tile[href="#dances"]');
   check('breadcrumb shows Dances', /Dash Robot.*Dances/.test(await page.textContent('#crumbs')));
+  await page.waitForFunction(() => document.querySelectorAll('.play.big').length === 15, null, { timeout: 3000 }).catch(() => {});
   check('15 dances listed', (await page.locator('.play.big').count()) === 15);
   if (OUT) await page.screenshot({ path: `${OUT}/dash-dances.png` });
   await page.evaluate(() => { window.__sent = []; });
@@ -75,8 +76,10 @@ const fakeBluetooth = () => {
 
   // Breadcrumb back to Dash menu, then Sight Words
   await page.click('#crumbs a[href="#"]');
+  await page.waitForFunction(() => document.querySelectorAll('.tile').length === 5, null, { timeout: 3000 }).catch(() => {});
   check('breadcrumb back to Dash menu', (await page.locator('.tile').count()) === 5);
   await page.click('a.tile[href="#words"]');
+  await page.waitForFunction(() => document.querySelectorAll('.words .play').length === 100, null, { timeout: 3000 }).catch(() => {});
   check('100 sight words', (await page.locator('.words .play').count()) === 100);
   await page.click('.words .play >> text=/^said$/');
   await page.waitForTimeout(400);
@@ -90,6 +93,7 @@ const fakeBluetooth = () => {
   // Kids songs: a song dance starts with an audio element
   await page.click('#crumbs a[href="#"]');
   await page.click('a.tile[href="#songs"]');
+  await page.waitForFunction(() => document.querySelectorAll('.play.big').length === 11, null, { timeout: 3000 }).catch(() => {});
   check('11 songs', (await page.locator('.play.big').count()) === 11);
   await page.click('text=Jingle Bells');
   await page.waitForTimeout(500);
@@ -107,11 +111,13 @@ const fakeBluetooth = () => {
   if (OUT) await page.screenshot({ path: `${OUT}/dash-sounds.png`, fullPage: true });
   await page.click('#crumbs a[href="#"]');
   await page.click('a.tile[href="#moves"]');
+  await page.waitForFunction(() => document.querySelectorAll('.grid .play').length === 25, null, { timeout: 3000 }).catch(() => {});
   check('25 moves', (await page.locator('.grid .play').count()) === 25);
   if (OUT) await page.screenshot({ path: `${OUT}/dash-moves.png`, fullPage: true });
 
   // Browser back button walks the breadcrumbs too
   await page.goBack();
+  await page.waitForFunction(() => document.querySelectorAll('.tile').length === 5, null, { timeout: 3000 }).catch(() => {});
   check('browser Back returns to Dash menu', (await page.locator('.tile').count()) === 5);
   await ctx.close();
 

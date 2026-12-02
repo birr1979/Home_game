@@ -1,0 +1,155 @@
+// Baby Learn test: launch screen, flash cards, tap/swipe/hold controls, tap party and lullabies.
+// Usage: NODE_PATH=<dir>/node_modules node baby-test.cjs [base-url] [screenshot-dir]
+// base-url defaults to the live site and must end in "/". Screenshots are only saved when a folder is given.
+// Exits with code 1 if any check fails or a page throws an error.
+const { chromium, devices } = require('playwright');
+const BASE = process.argv[2] || 'https://birr1979.github.io/Home_game/';
+const OUT = process.argv[3];
+
+// Record what the voice says and which songs start, without real audio.
+const spy = () => {
+  window.__said = [];
+  window.__songs = [];
+  const fakeSpeech = { speak(u) { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 50); }, cancel() {}, getVoices: () => [], addEventListener() {} };
+  Object.defineProperty(window, 'speechSynthesis', { value: fakeSpeech });
+  const A = window.Audio;
+  window.Audio = function (src) { const el = new A(src); window.__songs.push(src); el.play = () => Promise.resolve(); return el; };
+};
+
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({ channel: 'msedge' }); } catch (_) { browser = await chromium.launch(); }
+  const results = [];
+  const check = (name, ok, note = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${note ? `  (${note})` : ''}`);
+  const errors = [];
+  const shot = async (p, name) => { if (OUT) await p.screenshot({ path: `${OUT}/${name}.png` }); };
+
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript(spy);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  const word = () => page.textContent('#card .word');
+  const said = () => page.evaluate(() => window.__said[window.__said.length - 1]);
+
+  await page.goto(BASE);
+  check('hub lists Baby Learn first', (await page.getAttribute('.tile >> nth=0', 'data-game')) === 'baby');
+  await page.click('[data-game="baby"]');
+  await page.waitForSelector('.cat');
+  check('15 things to learn on the launch screen', (await page.locator('.cat').count()) === 15);
+  check('breadcrumb Home › Baby Learn', /Home.*Baby Learn/.test(await page.textContent('#menuCrumbs')));
+  await page.waitForTimeout(900);
+  await shot(page, 'baby-menu');
+
+  // Animals: first card, tap to go on, voice says the animal sound
+  await page.click('[data-cat="animals"]');
+  await page.waitForSelector('#card .word');
+  check('Animals opens on the cow', (await word()) === 'Cow');
+  check('voice says the cow sound', /Moo/.test(await said()), await said());
+  check('stage breadcrumb shows Animals', /Baby Learn.*Animals/.test(await page.textContent('#stageCrumbs')));
+  await page.waitForTimeout(700);
+  await shot(page, 'baby-animals');
+  await page.mouse.click(640, 400);
+  await page.waitForTimeout(100);
+  check('tap anywhere: next card', (await word()) === 'Dog');
+  await page.mouse.click(640, 400);
+  await page.waitForTimeout(100);
+  check('a second fast tap is ignored', (await word()) === 'Dog');
+  await page.waitForTimeout(700);
+  await page.mouse.move(400, 400); await page.mouse.down(); await page.mouse.move(700, 400, { steps: 5 }); await page.mouse.up();
+  await page.waitForTimeout(100);
+  check('swipe right: previous card', (await word()) === 'Cow');
+
+  // A quick tap on back does nothing, holding it goes back
+  await page.click('#back');
+  await page.waitForTimeout(300);
+  check('quick tap on back stays', !(await page.isHidden('#stage')));
+  const back = await page.locator('#back').boundingBox();
+  await page.mouse.move(back.x + 20, back.y + 20); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up();
+  await page.waitForTimeout(200);
+  check('holding back returns to the menu', await page.isHidden('#stage') && await page.isVisible('#cats'));
+
+  // Numbers count, letters, shapes and black & white pictures
+  await page.click('[data-cat="numbers"]');
+  await page.waitForTimeout(800); await page.mouse.click(640, 400); await page.waitForTimeout(800); await page.mouse.click(640, 400);
+  await page.waitForTimeout(300);
+  check('number 3 shows three pictures', (await page.textContent('#card .big')) === '3' && (await page.locator('#card .count span').count()) === 3);
+  check('number 3 is counted out loud', (await said()) === 'Three! One, two, three.', await said());
+  await page.waitForTimeout(1600);
+  await shot(page, 'baby-numbers');
+  await page.goto(`${BASE}baby/#letters`);
+  await page.waitForSelector('#card .big');
+  check('letters start with Aa for apple', (await page.textContent('#card .big')) === 'Aa' && /A is for apple/.test(await said()));
+  await page.waitForTimeout(700);
+  await shot(page, 'baby-letters');
+  await page.goto(`${BASE}baby/#look`);
+  await page.waitForSelector('#card svg');
+  check('Look & See shows a black and white picture', (await page.locator('#card .pic svg').count()) === 1);
+  await page.waitForTimeout(700);
+  await shot(page, 'baby-look');
+  await page.goto(`${BASE}baby/#colours`);
+  await page.waitForSelector('#card .word');
+  await page.waitForTimeout(700);
+  await shot(page, 'baby-colours');
+
+  // Auto play moves on by itself
+  await page.goto(`${BASE}baby/#shapes`);
+  await page.waitForSelector('#card .word');
+  await page.click('#auto');
+  await page.waitForTimeout(3200);
+  check('auto play moves to the next card', (await word()) !== 'Circle', await word());
+  await page.click('#auto');
+
+  // Tap party
+  await page.goto(`${BASE}baby/#party`);
+  await page.waitForSelector('.party-hint');
+  for (let k = 0; k < 4; k++) { await page.mouse.click(300 + k * 180, 300 + (k % 2) * 150); await page.waitForTimeout(120); }
+  check('tap party makes bursts', (await page.locator('.burst').count()) >= 3);
+  check('tap party says a colour every 4 taps', /^(Pink|Orange|Yellow|Green|Blue|Purple|Red|Teal)$/.test(await said()), await said());
+  await shot(page, 'baby-party');
+
+  // Lullabies
+  await page.goto(`${BASE}baby/#songs`);
+  await page.waitForSelector('.song');
+  check('11 lullabies', (await page.locator('.song').count()) === 11);
+  await page.click('.song[data-song="lullaby"]');
+  check('a lullaby starts playing', (await page.evaluate(() => window.__songs.length)) === 1 && await page.isVisible('.song.playing'));
+  await page.waitForTimeout(500);
+  await shot(page, 'baby-songs');
+
+  // Mute is remembered
+  await page.click('#mute');
+  await page.reload();
+  await page.waitForSelector('#mute');
+  check('mute is remembered', (await page.textContent('#mute')) === '🔇');
+  await page.click('#mute');
+  await ctx.close();
+
+  for (const [name, dev] of [['iphone-portrait', devices['iPhone 13']], ['iphone-landscape', devices['iPhone 13 landscape']]]) {
+    const c = await browser.newContext({ ...dev });
+    await c.addInitScript(spy);
+    const p = await c.newPage();
+    p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+    await p.goto(`${BASE}baby/`);
+    await p.waitForTimeout(900);
+    await shot(p, `${name}-baby-menu`);
+    check(`${name}: no sideways scroll`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+    for (const cat of ['animals', 'numbers', 'letters']) {
+      await p.goto(`${BASE}baby/#${cat}`);
+      await p.waitForSelector('#card .word');
+      if (cat === 'numbers') { await p.evaluate(() => { window.location.hash = 'numbers'; }); }
+      await p.waitForTimeout(700);
+      const fits = await p.evaluate(() => [...document.querySelectorAll('#card > *')].every((el) => {
+        const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+      }));
+      check(`${name}: ${cat} card fits the screen`, fits);
+      await shot(p, `${name}-baby-${cat}`);
+    }
+    await c.close();
+  }
+
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  console.log(`Baby Learn test: ${BASE}`);
+  console.log(results.join('\n'));
+  await browser.close();
+  process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+})();

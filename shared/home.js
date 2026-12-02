@@ -4,6 +4,10 @@
 
 const HOME_GAMES = [
   {
+    id: 'baby', title: 'Baby Learn', blurb: 'Animals, colours, numbers, ABC, words and songs',
+    href: 'baby/', icon: '👶', color: '#ff8fb8',
+  },
+  {
     id: 'town', title: 'Pocket Town', blurb: 'Play pretend: feed, dress up and shop',
     href: 'town/', icon: '🏡', color: '#ffd23f',
   },

@@ -185,19 +185,6 @@ const DANCES = [
     {"move": "bow", "color": "pink", "sound": "KISS", "sound_at": 2, "lyric": "kiss", "beats": 4}
   ]}
 ];
-const SONGS = {
-  "twinkle": {"title": "Twinkle Twinkle / ABC / Baa Baa", "bpm": 90, "notes": "C C G G A A G2 | F F E E D D C2 | G G F F E E D2 | G G F F E E D2 | C C G G A A G2 | F F E E D D C2"},
-  "mary_lamb": {"title": "Mary Had a Little Lamb", "bpm": 100, "notes": "E D C D E E E2 | D D D2 E G G2 | E D C D E E E E | D D E D C4"},
-  "row_boat": {"title": "Row, Row, Row Your Boat", "bpm": 120, "notes": "C1.5 C1.5 C D.5 E1.5 | E D.5 E F.5 G3 | C'.5 C'.5 C'.5 G.5 G.5 G.5 E.5 E.5 E.5 C.5 C.5 C.5 | G F.5 E D.5 C3"},
-  "frere_jacques": {"title": "Frère Jacques (Are You Sleeping)", "bpm": 110, "notes": "C D E C | C D E C | E F G2 | E F G2 | G.5 A.5 G.5 F.5 E C | G.5 A.5 G.5 F.5 E C | C G, C2 | C G, C2"},
-  "london_bridge": {"title": "London Bridge", "bpm": 110, "notes": "G1.5 A.5 G F | E F G2 | D E F2 | E F G2 | G1.5 A.5 G F | E F G2 | D2 G2 | E C3"},
-  "hot_cross_buns": {"title": "Hot Cross Buns", "bpm": 100, "notes": "E D C2 | E D C2 | C.5 C.5 C.5 C.5 D.5 D.5 D.5 D.5 | E D C2"},
-  "happy_birthday": {"title": "Happy Birthday", "bpm": 100, "notes": "G,.75 G,.25 A, G, C B,2 | G,.75 G,.25 A, G, D C2 | G,.75 G,.25 G E C B, A,2 | F.75 F.25 E C D C3"},
-  "old_macdonald": {"title": "Old MacDonald", "bpm": 110, "notes": "C C C G, A, A, G,2 | E E D D C3 G, | C C C G, A, A, G,2 | E E D D C3 R | G,.5 G,.5 C C C2 | G,.5 G,.5 C C C2 | C.5 C.5 C C.5 C.5 C | C.5 C.5 C.5 C.5 C C | C C C G, A, A, G,2 | E E D D C4"},
-  "this_old_man": {"title": "This Old Man", "bpm": 110, "notes": "G E G2 | G E G2 | A G F E | D E F2 | E F G C | C C.5 C.5 C D | E F G2 | G D D F | E D C2"},
-  "jingle_bells": {"title": "Jingle Bells", "bpm": 120, "notes": "E E E2 | E E E2 | E G C1.5 D.5 | E4 | F F F1.5 F.5 | F E E E.5 E.5 | E D D E | D2 G2 | E E E2 | E E E2 | E G C1.5 D.5 | E4 | F F F F | F E E E.5 E.5 | G G F D | C4"},
-  "lullaby": {"title": "Brahms' Lullaby", "bpm": 72, "notes": "E.5 E.5 G2 | E.5 E.5 G2 | E.5 G.5 C' B1.5 A.5 A G2 | D.5 E.5 F D D.5 E.5 F2 | D.5 F.5 B.5 A.5 G B C'2 | E.5 E.5 G2 | E.5 E.5 G2 | E.5 G.5 C' B1.5 A.5 A G2 | D.5 E.5 F D D.5 E.5 F2 | D.5 F.5 B.5 A.5 G B C'3", "calm": true}
-};
 const LIVELY_MOVES = [["twinkle", 4], ["forward_back", 4], ["shimmy", 4], ["circle_walk", 8], ["peekaboo", 4], ["happy_spin", 4], ["diamond", 8], ["sway", 4], ["head_bob", 4], ["square_dance", 8], ["look_up", 4], ["choo_choo", 8]];
 const CALM_MOVES = [["sway", 4], ["rock_a_bye", 4], ["twinkle", 4], ["look_up", 4], ["rock_a_bye", 4], ["slow_spin", 4], ["bow", 4]];
 const SOFT_COLORS = ["blue", "purple", "pink", "cyan", "green", "yellow"];

@@ -235,59 +235,10 @@
     async still() {},
   };
 
-  /* ================= Songs: rendered to a WAV and played on an <audio> element ================= */
-  // (Live Web Audio is silent on iPhone, so this follows Pocket Town's approach.)
+  /* ================= Songs: played on an <audio> element ================= */
 
-  const SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const NOTE = /^([A-GR])([#b]?)([',]*)(\d*\.?\d*)$/;
-
-  // "C C G2 | R G,.5" -> [[frequency or null for a rest, beats], ...]. Plain letters are the octave from C5.
-  function parseNotes(text) {
-    return text.split(/\s+/).filter((t) => t && t !== '|').map((t) => {
-      const m = NOTE.exec(t);
-      if (!m) throw new Error(`bad note ${t}`);
-      const [, letter, acc, oct, len] = m;
-      const beats = len ? parseFloat(len) : 1;
-      if (letter === 'R') return [null, beats];
-      let midi = 72 + SEMITONES[letter] + (acc === '#' ? 1 : acc === 'b' ? -1 : 0);
-      for (const o of oct) midi += o === "'" ? 12 : -12;
-      return [440 * 2 ** ((midi - 69) / 12), beats];
-    });
-  }
-  const songBeats = (key) => parseNotes(SONGS[key].notes).reduce((t, [, b]) => t + b, 0);
-
-  const RATE = 22050;
-  const songCache = {};
+  const { parseNotes, songBeats, renderSong } = MusicBox; // shared/musicbox.js
   let songEl = null;
-
-  // A soft music box: a sine plus a little octave, fading after each note.
-  function renderSong(key, bpm) {
-    const id = `${key}@${bpm}`;
-    if (songCache[id]) return songCache[id];
-    const beat = 60 / bpm, notes = parseNotes(SONGS[key].notes);
-    const total = notes.reduce((t, [, b]) => t + Math.floor(b * beat * RATE), 0);
-    const pcm = new Int16Array(total), fade = Math.floor(0.01 * RATE), vol = 0.25;
-    let pos = 0;
-    for (const [f, b] of notes) {
-      const n = Math.floor(b * beat * RATE);
-      if (f) {
-        for (let i = 0; i < n; i++) {
-          const t = i / RATE;
-          const env = Math.exp(-3.5 * t) * Math.min(1, i / 60, (n - i) / fade);
-          const s = Math.sin(2 * Math.PI * f * t) + 0.3 * Math.sin(4 * Math.PI * f * t);
-          pcm[pos + i] = Math.round(vol * 32767 * env * s / 1.3);
-        }
-      }
-      pos += n;
-    }
-    const head = new DataView(new ArrayBuffer(44));
-    const str = (o, s) => [...s].forEach((c, i) => head.setUint8(o + i, c.charCodeAt(0)));
-    str(0, 'RIFF'); head.setUint32(4, 36 + pcm.byteLength, true); str(8, 'WAVE');
-    str(12, 'fmt '); head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
-    head.setUint32(24, RATE, true); head.setUint32(28, RATE * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true);
-    str(36, 'data'); head.setUint32(40, pcm.byteLength, true);
-    return (songCache[id] = URL.createObjectURL(new Blob([head, pcm], { type: 'audio/wav' })));
-  }
 
   // Called straight from a tap, so phones allow the song to start later in the dance.
   function primeSong(url) {
@@ -420,7 +371,10 @@
   }
   connectBtn.addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      say('Dash needs Chrome or Edge on a computer or Android. Everything else still plays here!');
+      const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      say(apple
+        ? 'iPhone and iPad browsers can\'t use Bluetooth. Open this page in the free Bluefy app instead. Everything else still plays here!'
+        : 'Dash needs Chrome or Edge on a computer or Android. Everything else still plays here!');
       return;
     }
     if (bot.connected) { say('Dash is connected. Pick something to play!'); return; }

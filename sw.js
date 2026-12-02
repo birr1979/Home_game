@@ -1,11 +1,17 @@
 // Offline support. Bump CACHE whenever you change any file.
-const CACHE = 'pocket-town-v15';
+const CACHE = 'pocket-town-v16';
 const ASSETS = [
   './',
   './index.html',
   './shared/app.css',
   './shared/crumbs.css',
   './shared/home.js',
+  './shared/musicbox.js',
+  './baby/',
+  './baby/index.html',
+  './baby/baby.css',
+  './baby/baby.js',
+  './baby/cards.js',
   './town/',
   './town/index.html',
   './town/style.css',
