@@ -290,6 +290,10 @@ html, body {
     radial-gradient(circle at 50% 35%, rgba(140, 110, 255, .94), rgba(43, 33, 64, .97));
   transition: opacity .5s, visibility .5s;
 }
+#intro .crumbs {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+}
+#home { text-decoration: none; }
 #intro.leaving { opacity: 0; visibility: hidden; pointer-events: none; }
 .intro-inner { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: min(3vh, 18px); text-align: center; }
 .intro-friends { width: 100%; max-width: 760px; display: flex; align-items: flex-end; justify-content: center; gap: min(2.5vw, 16px); height: min(26vh, 170px); }

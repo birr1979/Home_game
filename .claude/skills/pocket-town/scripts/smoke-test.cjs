@@ -1,10 +1,10 @@
 // Pocket Town smoke test.
 // Usage: NODE_PATH=<dir>/node_modules node smoke-test.cjs [url]
-// url defaults to the live site; a file:///.../index.html URL tests a local copy.
+// url defaults to the live site; a file:///.../town/index.html URL tests a local copy.
 // Exits with code 1 if any check fails or the page throws an error.
 const { chromium } = require('playwright');
 
-const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
+const target = process.argv[2] || 'https://birr1979.github.io/Home_game/town/';
 
 (async () => {
   let browser;
@@ -206,7 +206,7 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/';
 
   // Service worker cache version (http/https only).
   if (/^https?:/.test(target)) {
-    const sw = await page.evaluate(async () => (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/));
+    const sw = await page.evaluate(async () => (await (await fetch('../sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/));
     check('service worker reachable', !!sw, sw ? sw[1] : '');
   }
 

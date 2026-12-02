@@ -1,9 +1,41 @@
-# Pocket Town
+# Home Games
 
-A pretend-play sandbox game for kids, built as an installable, offline-ready web app (PWA).
-There are no scores and no rules. You explore three rooms and play with whatever you find there.
+Our family's games in one installable, offline-ready web app (PWA). The **Home** screen lists every
+game, and a breadcrumb bar at the top of each page (🏠 Home › 🤖 Dash Robot › 🔤 Sight Words) shows
+where you are and takes you back with one tap.
 
-## How to play
+| Game | Folder | What it is |
+| --- | --- | --- |
+| Pocket Town | `town/` | A pretend-play sandbox (below) |
+| Dash Robot | `dash/` | Make a Wonder Workshop Dash robot dance, sing along and teach sight words |
+
+### Add a new game
+
+1. Make a folder with its own `index.html` (copy `dash/index.html` for the header, breadcrumbs and styles).
+2. Add it to `HOME_GAMES` in `shared/home.js`, and call `renderCrumbs(...)` on its page.
+3. Add its files to `ASSETS` in `sw.js` and bump `CACHE`.
+
+## Dash Robot
+
+Connects to Dash over **Web Bluetooth**, which works in **Chrome or Edge on a computer or Android**
+(not on iPhone or iPad). Press Dash's button to wake it, close the Wonder app, then tap **Connect Dash**.
+
+- **Dances**: 15 dances with moves, soft lights and Dash's own sounds
+- **Kids Songs**: 11 nursery songs that play from the device while Dash dances along
+- **Sight Words**: the first 100 Fry sight words as flash cards, said and spelled out loud, with a hands-free show
+- **Sounds**: animals, giggles, vehicles and every built-in Dash sound
+- **Moves & Colours**: 25 single moves, colours and a brightness slider
+
+The bright white eye light always stays off. Every travelling move returns to where it started
+(within about half a metre). Without a robot, everything except Dash's own sounds still plays,
+and the little Dash in the bottom bar copies the lights and head.
+The content in `dash/data.js` is generated from the Python Dash project (`D:\DASH ROBOT`).
+
+## Pocket Town
+
+A pretend-play sandbox. There are no scores and no rules: explore the rooms and play with whatever you find there.
+
+### How to play
 
 The game opens on a title screen. Tap **Play** to start, or **How to play** for an 8-step picture guide; the **?** button in the game opens the guide again.
 
@@ -21,12 +53,15 @@ The town is saved automatically on the device. ↺ starts it over.
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page shell and on-screen buttons |
-| `style.css` | Rooms, animations, UI |
-| `game.js` | All art (inline SVG), physics, drag and drop, sound, and saving |
-| `sw.js` | Service worker that makes the game work offline |
-| `manifest.webmanifest`, `icons/` | Lets the game be installed to the home screen |
-| `.github/workflows/pages.yml` | Deploys the game to GitHub Pages on every push to `main` |
+| `index.html` | Home screen: the list of games |
+| `shared/home.js` | The games list (`HOME_GAMES`), breadcrumbs (`renderCrumbs`) and service worker set-up |
+| `shared/app.css`, `shared/crumbs.css` | Look of the Home and Dash pages; the breadcrumb bar (used by every page) |
+| `town/index.html`, `town/style.css`, `town/game.js` | Pocket Town: page, rooms and UI, and all its art, physics, sound and saving |
+| `dash/index.html`, `dash/dash.css`, `dash/dash.js` | Dash Robot: page, styles, and Bluetooth, moves, songs, speech and sections |
+| `dash/data.js` | Dash content: dances, songs, sight words and sound names |
+| `sw.js` | Service worker that makes every game work offline |
+| `manifest.webmanifest`, `icons/` | Lets the app be installed to the home screen |
+| `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |
 
 There is no build step and there are no dependencies.
 
@@ -44,10 +79,10 @@ python -m http.server 8000
 
 1. Push to the `main` branch.
 2. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions** (one-time setup).
-3. The game is published at `https://<user>.github.io/Home_game/`.
+3. The app is published at `https://<user>.github.io/Home_game/` (Pocket Town at `.../town/`, Dash at `.../dash/`).
 
 On a phone or tablet, open that address and choose **Add to Home Screen** (Safari) or **Install** (Chrome or Edge).
 
 ## Releasing an update
 
-Change `CACHE` in `sw.js` (for example `pocket-town-v2`) whenever you change any file. Otherwise players who installed the game may keep seeing the old version.
+Change `CACHE` in `sw.js` (for example `pocket-town-v2`) whenever you change any file, and list new files in `ASSETS`. Otherwise players who installed the app may keep seeing the old version.

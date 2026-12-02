@@ -1,0 +1,88 @@
+/* Look and layout for the Home hub and the Dash pages (Pocket Town has its own style.css). */
+* { box-sizing: border-box; }
+
+:root {
+  --ink: #4a3a6b;
+  --muted: #7a6d96;
+  --card: #fff;
+  --purple: #7b5cff;
+  --yellow: #ffd23f;
+}
+
+html { background: #2b2140; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, .12) 0 50px, transparent 51px),
+    radial-gradient(circle at 88% 80%, rgba(255, 255, 255, .08) 0 90px, transparent 91px),
+    radial-gradient(circle at 50% 30%, #8c6eff, #2b2140 85%) fixed;
+  -webkit-tap-highlight-color: transparent;
+  padding:
+    max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+button { font: inherit; color: inherit; touch-action: manipulation; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+
+.logo {
+  margin: 4px 0 18px; text-align: center; color: #fff;
+  font: 900 clamp(40px, 9vw, 76px)/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -.02em;
+  text-shadow: 0 .06em 0 #ff5d8f, 0 .14em .2em rgba(0, 0, 0, .3);
+}
+.logo span { color: var(--yellow); }
+.tagline { text-align: center; color: rgba(255, 255, 255, .85); font-weight: 700; margin: -8px 0 22px; }
+
+/* ---------- Big picture tiles (Home games and Dash sections) ---------- */
+.tiles {
+  display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 300px));
+  justify-content: center;
+  max-width: 1100px; margin: 0 auto;
+}
+.tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; min-height: 190px; padding: 18px 14px; border: 0; border-radius: 28px;
+  background: var(--card); color: var(--ink); text-decoration: none; text-align: center; cursor: pointer;
+  box-shadow: 0 7px 0 rgba(0, 0, 0, .22);
+  transition: transform .1s;
+}
+.tile:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0, 0, 0, .22); }
+.tile:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
+.tile-art {
+  display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%;
+  font-size: 56px; line-height: 1; background: var(--tile, #ece6ff);
+}
+.tile-title { font: 900 26px/1.1 system-ui, sans-serif; }
+.tile-blurb { font-size: 15px; font-weight: 600; color: var(--muted); max-width: 26ch; }
+.tile.soon { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: none; border: 3px dashed rgba(255, 255, 255, .55); cursor: default; }
+.tile.soon .tile-blurb { color: rgba(255, 255, 255, .85); }
+.tile.soon .tile-art { background: rgba(255, 255, 255, .2); }
+
+/* Phones: smaller tiles so more fit on screen. */
+@media (max-width: 600px), (max-height: 500px) {
+  .tiles { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+  .tile { min-height: 0; padding: 14px 12px; gap: 4px; border-radius: 22px; }
+  .tile-art { width: 64px; height: 64px; font-size: 38px; }
+  .tile-title { font-size: 21px; }
+  .tile-blurb { font-size: 14px; }
+  .logo { margin-bottom: 12px; }
+}
+@media (max-width: 600px) {
+  /* Portrait phones: picture beside the words, like a list. */
+  .tile { display: grid; grid-template-columns: 64px 1fr; align-items: center; justify-items: start; column-gap: 14px; text-align: left; }
+  .tile-art { grid-row: span 2; }
+  .tile-blurb { max-width: none; }
+}
+
+/* ---------- Panels (the white page area under the breadcrumbs) ---------- */
+.panel {
+  max-width: 1200px; margin: 0 auto; padding: 18px; border-radius: 24px;
+  background: var(--card); box-shadow: 0 7px 0 rgba(0, 0, 0, .22);
+}
+.panel h2 { margin: 0 0 10px; font: 900 22px/1.2 system-ui, sans-serif; }
+.panel h3 { margin: 18px 0 8px; font: 800 14px/1 system-ui, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.note { margin: 0 0 12px; color: var(--muted); font-weight: 600; font-size: 15px; }

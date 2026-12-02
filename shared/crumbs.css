@@ -1,0 +1,22 @@
+/* Breadcrumb bar, shared by every page. */
+.crumbs {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  font: 800 17px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.crumb {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  color: #4a3a6b; background: rgba(255, 255, 255, .88); text-decoration: none;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .16);
+  touch-action: manipulation;
+}
+a.crumb:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .16); }
+a.crumb:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+.crumb[aria-current="page"] { background: #ffd23f; color: #4a2b00; box-shadow: none; }
+.crumb-icon { font-size: 20px; }
+.crumb-sep { color: #fff; font-size: 26px; font-weight: 900; padding: 0 2px; }
+@media (max-width: 520px) {
+  /* Small phones: only the current page keeps its word, the others show just their picture. */
+  .crumb:not([aria-current="page"]) .crumb-label { display: none; }
+  .crumb { padding: 0 12px; }
+}

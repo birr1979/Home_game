@@ -1,7 +1,7 @@
 {
-  "name": "Pocket Town",
-  "short_name": "Pocket Town",
-  "description": "A pretend-play sandbox: drag the friends around their house, kitchen and garden.",
+  "name": "Home Games",
+  "short_name": "Home Games",
+  "description": "Our family games in one place: Pocket Town, Dash Robot and more.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

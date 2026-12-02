@@ -1,9 +1,29 @@
 ---
 name: pocket-town
-description: How to change, test and publish Pocket Town, the pretend-play PWA game in this repo. Covers adding characters, items, furniture, tap actions, how-to steps, sound effects and music, fixing bugs, and deploying to GitHub Pages. Use for any work on this game.
+description: How to change, test and publish Home Games, the kids' PWA in this repo - the Home hub with breadcrumbs, Pocket Town (pretend-play sandbox) and Dash Robot (Web Bluetooth robot dances, songs and sight words). Covers adding games, characters, items, furniture, tap actions, how-to steps, sound effects and music, Dash content, fixing bugs, and deploying to GitHub Pages. Use for any work on this repo.
 ---
 
-# Pocket Town
+# Home Games (Pocket Town, Dash Robot, ...)
+
+The app opens on a **Home hub** (`index.html`) that lists every game as a big tile. Each game lives in its own
+folder and shows a **breadcrumb bar** (🏠 Home › 🤖 Dash Robot › 🔤 Sight Words) so kids can always get back.
+
+- `shared/home.js`: `HOME_GAMES` (the hub's list), `renderCrumbs(el, [{icon, label, href?}, ...])` (last crumb = current page), `registerServiceWorker(path, scope)`.
+- `shared/crumbs.css` is used by every page; `shared/app.css` is the look of the hub and Dash pages (Pocket Town keeps its own `town/style.css`).
+- **Add a game:** new folder with `index.html` (copy `dash/index.html`'s head and header), an entry in `HOME_GAMES`, its files in `sw.js` `ASSETS`, bump `CACHE`, and a test.
+- Pages in folders register the root service worker with `registerServiceWorker('../sw.js', '../')` (Pocket Town does the same in `town/game.js`).
+
+## Dash Robot (`dash/`)
+
+Plays with a Wonder Workshop Dash over **Web Bluetooth** (Chrome/Edge on Windows, Mac, ChromeOS, Android; never iPhone/iPad Safari).
+Ported from the user's Python project `D:\DASH ROBOT` (bleak + morseapi protocol), which works on the real robot.
+
+- `dash.js`: Bluetooth (`SERVICE af237777-...`, command characteristic `af230002-...`, `soundPayload`, `movePayload`, a write queue), `start()`/`stopAll()` runs (one at a time; STOP aborts waits and timers), `MOVES` (same as Python `moves.py`), songs (`parseNotes`, `renderSong` to a WAV on an `<audio>` element, `songDance`), speech (`speechSynthesis`), `perform()` (absolute clock so the dance stays in time with the song), sections with hash routes `#dances #songs #words #sounds #moves`.
+- `data.js` is **generated** from the Python project (dances JSON with `baby: true`, `KIDS_SONGS`, sound lists, sight words). Change content there and regenerate, or edit `data.js` directly and say so.
+- Rules from the family: the bright white **eye light always stays off** (`setBrightness(x, 0)`), lights stay soft (slider 5-60%), every travelling move returns to its start (within ~50 cm). Dash's speaker only plays its built-in sounds and 10 Wonder-app recordings (`VOICE0`-`VOICE9`); songs and words play from the device.
+- Without a robot everything except Dash's sounds still works, and the mini Dash in the bottom bar mirrors lights and head.
+
+# Pocket Town (`town/`)
 
 A pretend-play sandbox for young kids (the same genre as Toca Boca, with all-original content).
 There are five rooms side by side: a bedroom, a kitchen, a garden, a bathroom and a market. Friends and things can be
@@ -24,15 +44,15 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 
 | File | What's in it |
 | --- | --- |
-| `index.html` | Page shell: `#stage > #world` (game), `#ui` buttons, `#intro` title screen, `#howto` guide dialog, `#rotate` tip |
-| `style.css` | Rooms, entity animations (`dragging`, `land`, `pop`, `hop`, `chomp`, `sleep`), night shades, UI, intro and guide (with a short-landscape layout) |
-| `game.js` | Everything else, in one IIFE (see order below) |
+| `town/index.html` | Page shell: `#stage > #world` (game), `#ui` buttons (incl. 🏠 `#home` link), `#intro` title screen with the breadcrumb, `#howto` guide dialog, `#rotate` tip |
+| `town/style.css` | Rooms, entity animations (`dragging`, `land`, `pop`, `hop`, `chomp`, `sleep`), night shades, UI, intro and guide (with a short-landscape layout) |
+| `town/game.js` | Everything else, in one IIFE (see order below) |
 | `sw.js` | Service worker: network-first, falls back to cache offline. **`CACHE` must be bumped on every release.** |
 | `manifest.webmanifest`, `icons/` | Install metadata. The icons were drawn with System.Drawing (PowerShell) |
 | `.github/workflows/pages.yml` | Separate build and deploy jobs (see Publish) |
 | `qr-code.png/svg` | QR code for the live URL (not committed unless the user asks) |
 
-`game.js` sections, in order:
+`town/game.js` sections, in order:
 1. constants
 2. **ART**: `PEOPLE`/`personSVG`, cat, `item(...)` registry, then the `FOODS`/`BAKES`/`HATS`/`TOYS` spawn lists
 3. **FURN** (furniture and decoration)
@@ -111,12 +131,15 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 
 Run these before every push.
 
-1. **Syntax**: `node --check game.js && node --check sw.js`
+1. **Syntax**: `for f in town/game.js sw.js shared/home.js dash/dash.js dash/data.js; do node --check $f || break; done`
 2. **Smoke test** with Playwright. It drives the installed Microsoft Edge, or falls back to Chromium. Install Playwright in a scratch folder, *not* in the repo:
    ```sh
    cd <scratchpad> && npm init -y >/dev/null && npm install --silent playwright@1.50.1
-   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/smoke-test.cjs "file:///C:/Users/LC-BSENDEK/Home_game/index.html"
+   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/smoke-test.cjs "http://127.0.0.1:8765/town/"
+   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/hub-dash-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    ```
+   Serve the repo first (`python -m http.server 8765 --bind 127.0.0.1`). `hub-dash-test.cjs` checks the hub, breadcrumbs,
+   every Dash section, and the exact Bluetooth bytes Dash receives, using a pretend Dash (fake `navigator.bluetooth`).
    Pass the live URL instead to test the deployed site. Any `FAIL` line, or any page error, makes it exit with code 1.
 3. **Screenshots** for any visual or layout change. Check at least iPhone 13 portrait and landscape (`devices['iPhone 13']`, `devices['iPhone 13 landscape']`) and 1280×720, then **look at the images**. Past layout bugs only showed up this way: a too-wide intro row in portrait, and step pictures cut off in landscape.
 
