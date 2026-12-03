@@ -1,6 +1,6 @@
 // Jump Quest: an original side-scrolling adventure for Star Quest. Run, jump, collect gems,
 // stomp grumpy blobs, and open locked gates by answering a question (maths, times tables,
-// spelling, science). All art is drawn in code. Exposes JumpQuest.mount(root, hooks).
+// spelling, science, word meanings). All art is drawn in code. Exposes JumpQuest.mount(root, hooks).
 'use strict';
 
 const JumpQuest = (() => {
@@ -40,6 +40,33 @@ const JumpQuest = (() => {
     ['What is the closest star to Earth?', 'The Sun', 'The Moon', 'Mars'],
     ['What makes a rainbow?', 'Sunlight and rain', 'Wind and snow', 'Clouds and sand'],
   ];
+  // Library Land: reading words. [word, right, wrong, wrong]
+  const SAME = [
+    ['big', 'huge', 'tiny', 'slow'], ['happy', 'glad', 'grumpy', 'tired'], ['fast', 'quick', 'late', 'heavy'],
+    ['small', 'tiny', 'giant', 'loud'], ['begin', 'start', 'finish', 'forget'], ['shout', 'yell', 'whisper', 'sleep'],
+    ['brave', 'bold', 'afraid', 'sleepy'], ['smart', 'clever', 'silly', 'sticky'], ['scared', 'afraid', 'calm', 'proud'],
+    ['quiet', 'silent', 'noisy', 'bright'], ['difficult', 'hard', 'easy', 'soft'], ['enormous', 'gigantic', 'little', 'narrow'],
+    ['gift', 'present', 'problem', 'pocket'], ['finish', 'end', 'begin', 'enjoy'], ['stare', 'gaze', 'blink', 'shout'],
+    ['giggle', 'laugh', 'cry', 'yawn'], ['damp', 'wet', 'dry', 'warm'], ['repair', 'fix', 'break', 'paint'],
+  ];
+  const OPPOSITE = [
+    ['hot', 'cold', 'warm', 'spicy'], ['early', 'late', 'soon', 'first'], ['empty', 'full', 'open', 'clean'],
+    ['always', 'never', 'often', 'sometimes'], ['ancient', 'modern', 'old', 'broken'], ['float', 'sink', 'swim', 'drift'],
+    ['rough', 'smooth', 'bumpy', 'hard'], ['shallow', 'deep', 'wet', 'low'], ['generous', 'selfish', 'kind', 'rich'],
+    ['arrive', 'leave', 'come', 'wait'], ['victory', 'defeat', 'prize', 'game'], ['whisper', 'shout', 'talk', 'listen'],
+    ['increase', 'decrease', 'grow', 'add'], ['borrow', 'lend', 'take', 'keep'], ['wide', 'narrow', 'long', 'tall'],
+    ['brave', 'cowardly', 'strong', 'bold'], ['noisy', 'quiet', 'loud', 'busy'], ['entrance', 'exit', 'door', 'hallway'],
+  ];
+  const SOUNDALIKE = [
+    ['I can ___ the ocean waves.', 'hear', 'here'], ['They forgot ___ lunch boxes.', 'their', 'there', 'they\'re'],
+    ['We ate ___ cookies each.', 'two', 'too', 'to'], ['Put the book over ___.', 'there', 'their', 'they\'re'],
+    ['I want to come ___!', 'too', 'two', 'to'], ['We waited for an ___.', 'hour', 'our'],
+    ['Can you ___ a letter to Grandma?', 'write', 'right'], ['I ___ the answer!', 'know', 'no'],
+    ['Please ___ for me at the gate.', 'wait', 'weight'], ['The dog wagged ___ tail.', 'its', 'it\'s'],
+    ['I bought a ___ of shoes.', 'pair', 'pear'], ['The ___ is shining brightly.', 'sun', 'son'],
+    ['She ___ a blue dress to the party.', 'wore', 'war'], ['The wind ___ the leaves away.', 'blew', 'blue'],
+    ['We saw a ___ in the forest.', 'deer', 'dear'], ['I ___ a great book yesterday.', 'read', 'red'],
+  ];
   const QUIZ = {
     add() {
       if (Math.random() < 0.5) { const a = rand(12, 60), b = rand(5, 39); return { q: `${a} + ${b} = ?`, a: String(a + b), c: numberChoices(a + b, 10) }; }
@@ -49,6 +76,13 @@ const JumpQuest = (() => {
     times() { const a = rand(2, 10), b = rand(2, 10); return { q: `${a} × ${b} = ?`, a: String(a * b), c: numberChoices(a * b, Math.max(4, a)) }; },
     spell() { const [ok, w1, w2] = SPELLING[rand(0, SPELLING.length - 1)]; return { q: 'Which one is spelled right?', a: ok, c: shuffle([ok, w1, w2]) }; },
     facts() { const [q, ok, w1, w2] = FACTS[rand(0, FACTS.length - 1)]; return { q, a: ok, c: shuffle([ok, w1, w2]) }; },
+    words() {
+      const kind = rand(0, 2);
+      if (kind === 0) { const [w, ok, ...no] = SAME[rand(0, SAME.length - 1)]; return { q: `Which word means the same as "${w}"?`, a: ok, c: shuffle([ok, ...no]) }; }
+      if (kind === 1) { const [w, ok, ...no] = OPPOSITE[rand(0, OPPOSITE.length - 1)]; return { q: `What is the opposite of "${w}"?`, a: ok, c: shuffle([ok, ...no]) }; }
+      const [q, ok, ...no] = SOUNDALIKE[rand(0, SOUNDALIKE.length - 1)];
+      return { q, a: ok, c: shuffle([ok, ...no]) };
+    },
   };
 
   /* ================= Levels ================= */
@@ -81,6 +115,13 @@ const JumpQuest = (() => {
       land: [[0, 12], [15, 26], [29, 33], [36, 52], [55, 70], [73, 78], [81, 110]], blocks: [[6, 6, 3], [18, 6, 2], [22, 4, 2], [40, 6, 3], [46, 5, 2], [58, 6, 3], [64, 4, 2], [90, 6, 3], [94, 5, 2]],
       gems: [[2, 7, 3], [6, 5, 3], [12, 6, 3], [18, 5, 2], [16, 3, 1], [16, 2, 1], [22, 3, 2], [29, 7, 3], [33, 6, 3], [40, 5, 3], [46, 4, 2], [52, 6, 3], [58, 5, 3], [64, 3, 2], [70, 6, 3], [78, 6, 3], [90, 5, 3], [94, 4, 2], [106, 7, 2]],
       enemies: [9, 20, 31, 42, 48, 63, 66, 75, 86, 93, 100], gates: [38, 57, 84, 104], springs: [16], checkpoint: 60, goal: 107,
+    },
+    {
+      name: 'Library Land', quiz: 'words', topic: 'Word meanings and sound-alikes', width: 100,
+      sky: ['#ffcf9e', '#fff1d6'], hills: '#e7b27a', ground: '#c97b4a', dirt: '#7a4a2a', block: '#5aa9e6',
+      land: [[0, 14], [17, 30], [33, 46], [49, 62], [65, 80], [83, 100]], blocks: [[8, 6, 3], [20, 6, 3], [26, 4, 2], [52, 6, 3], [57, 4, 2], [84, 6, 2]],
+      gems: [[3, 7, 3], [8, 5, 3], [14, 6, 3], [20, 5, 3], [24, 3, 1], [24, 2, 1], [30, 6, 3], [36, 7, 3], [46, 6, 3], [52, 5, 3], [57, 3, 2], [62, 6, 3], [68, 7, 3], [80, 6, 3], [86, 7, 3], [95, 7, 2]],
+      enemies: [10, 19, 37, 44, 55, 60, 75, 87, 96], gates: [40, 72, 92], springs: [24], checkpoint: 50, goal: 97,
     },
   ];
 

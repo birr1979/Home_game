@@ -38,12 +38,15 @@ For big kids (about 8 to 10). Every game is short and gives stars straight away;
 (🥉 5, 🥈 15, 🥇 30, 🏆 60, 👑 100).
 
 - **Jump Quest** (Adventure): an original side-scroller with two sister heroes, Ruby and Jade. Run, jump,
-  collect gems and bounce on springs through 4 worlds. Locked gates ask a question: adding and taking away,
-  times tables, spelling, and science and world facts. Arrow keys / WASD / Space, or the on-screen buttons.
+  collect gems and bounce on springs through 5 worlds. Locked gates ask a question: adding and taking away,
+  times tables, spelling, science and world facts, and (Library Land) word meanings and sound-alike words. Arrow keys / WASD / Space, or the on-screen buttons.
 - **Reading** (about grade 4, read fast *and* understand): **Flash Words** (a word flashes, pick it from
   look-alikes; the flash gets faster), **True or Silly?** (60 seconds of quick sentence decisions),
-  **Fill the Gap** (choose the word that fits) and **Story Time** (8 short stories: words per minute, then
-  3 questions without looking back; tap a word to hear it; "done" unlocks only after real reading time).
+  **Fill the Gap** (choose the word that fits) and **Story Time** (12 short stories: words per minute, then
+  3 questions without looking back; tap a word to hear it; "done" unlocks only after real reading time;
+  an optional **reading guide** lights up each word at 100 to 200 words a minute).
+- **Today's Mission**: 3 games a day (a reading game, a Brain Gym game and one more). All 3 give +3 bonus
+  stars and grow a 🔥 streak of days in a row.
 - **Brain Gym**: **Stop & Go** (tap the stars, freeze for stop signs: self-control), **Memory Lights**
   (copy a growing pattern: working memory), **Find It** (spot the different picture: focused looking).
 - **Calm & Focus**: **Calm Breath** (one minute of box breathing with a bubble) and **Focus Timer**

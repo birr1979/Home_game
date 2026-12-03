@@ -63,7 +63,9 @@
   /* ================= Stars and badges ================= */
 
   const BADGES = [[5, '🥉', 'Bronze Star'], [15, '🥈', 'Silver Star'], [30, '🥇', 'Gold Star'], [60, '🏆', 'Super Star'], [100, '👑', 'Star Queen']];
-  const today = () => new Date().toISOString().slice(0, 10);
+  const dayStr = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = () => dayStr(new Date());
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); };
   function stars() { return store.get('stars', 0); }
   function starsToday() { const d = store.get('today', {}); return d.date === today() ? d.n : 0; }
   function award(n, why) {
@@ -75,6 +77,42 @@
     const before = stars() - n;
     const badge = BADGES.find(([need]) => before < need && stars() >= need);
     if (badge) setTimeout(() => { toast(`${badge[1]} New badge: ${badge[2]}!`, 3500); sfx('win'); }, 1400);
+    missionDone(currentGame);
+  }
+
+  /* ================= Daily Mission: 3 games a day, a bonus and a streak ================= */
+
+  let currentGame = null;
+  function missionGames() {
+    // Same three games all day: one reading game, one Brain Gym game, and one more for fun.
+    const seed = [...today()].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const by = (group) => GAMES.filter((g) => g.group === group).map((g) => g.id);
+    const reading = by('Reading'), brain = by('Brain Gym');
+    const first = reading[seed % reading.length], second = brain[(seed >> 3) % brain.length];
+    const extra = ['jump', 'breathe', ...reading].filter((id) => id !== first);
+    return [first, second, extra[(seed >> 6) % extra.length]];
+  }
+  function mission() {
+    const m = store.get('mission', {});
+    return m.date === today() ? m : { date: today(), done: [], complete: false };
+  }
+  function streak() {
+    const s = store.get('streak', { last: '', n: 0 });
+    return s.last === today() || s.last === yesterday() ? s : { last: s.last, n: 0 };
+  }
+  function missionDone(id) {
+    const m = mission();
+    if (!id || m.complete || !missionGames().includes(id) || m.done.includes(id)) return;
+    m.done.push(id);
+    if (m.done.length === 3) {
+      m.complete = true;
+      const st = streak(), n = st.last === today() ? st.n : st.n + 1;
+      store.set('streak', { last: today(), n });
+      store.set('mission', m);
+      setTimeout(() => { award(3, `Mission complete! 🔥 ${n}-day streak`); sfx('win'); }, 2400);
+      return;
+    }
+    store.set('mission', m);
   }
   function showStars() { $('#stars').textContent = `⭐ ${stars()}`; }
   let toastTimer = 0;
@@ -108,6 +146,16 @@
       + `<div class="today">Today: ⭐ ${starsToday()}</div>`;
     head.append(status);
     view.append(head);
+
+    const m = mission(), st = streak(), ids = missionGames();
+    const card = el('section', `mission${m.complete ? ' complete' : ''}`);
+    card.innerHTML = `<div class="m-head"><b>🎯 Today's Mission</b><span class="m-streak">${st.n ? `🔥 ${st.n} day${st.n === 1 ? '' : 's'} in a row` : '🔥 Start a streak today!'}</span></div>
+      <div class="m-list">${ids.map((id) => {
+        const g = GAMES.find((x) => x.id === id), done = m.done.includes(id);
+        return `<a class="m-item${done ? ' done' : ''}" href="#${id}" data-mission="${id}" style="--c:${g.color}"><span class="m-icon">${done ? '✅' : g.icon}</span><span>${g.title}</span></a>`;
+      }).join('')}</div>
+      <p class="m-note">${m.complete ? 'Mission complete! Come back tomorrow to keep your streak. 🌟' : `Play all 3 today for a bonus +3 ⭐ (${m.done.length} / 3 done)`}</p>`;
+    view.append(card);
 
     for (const group of ['Adventure', 'Reading', 'Brain Gym', 'Calm & Focus']) {
       view.append(el('h2', 'group-title', group));
@@ -437,6 +485,7 @@
     view.className = game ? 'game-view' : '';
     document.title = game ? `${game.title} · Star Quest` : 'Star Quest';
     fitTop();
+    currentGame = game ? game.id : null;
     if (game) cleanup = game.start(view) || null;
     else buildMenu(view);
     scrollTo(0, 0);
@@ -450,6 +499,6 @@
   showStars();
   route();
 
-  window.__quest = { award, stars, GAMES };
+  window.__quest = { award, stars, GAMES, missionGames, mission, streak };
   registerServiceWorker('../sw.js', '../');
 })();

@@ -155,6 +155,34 @@ const Reading = (() => {
         ['How did the class solve the problem?', 'They cleaned it and asked for a trash can', 'They moved the frogs', 'They built a fence'],
         ['What did the croaking tell the students?', 'The frogs came back to the cleaner creek', 'It was going to rain', 'A car was coming']],
     },
+    {
+      id: 'kite', icon: '🪁', title: 'Nora\'s Kite',
+      text: 'Nora built a kite from paper, sticks and string. She ran across the field, but the kite just bumped along the grass. Her older cousin Theo watched from the fence. "Use the wind," he said. Nora licked her finger and held it up high. One side felt cool. That was where the wind was coming from! She turned so the wind was at her back, let out some string, and gave a gentle tug. The kite leaped into the sky. It climbed higher and higher until it was a tiny red dot. "How did you know what to do?" Theo asked, grinning. "You gave me a hint," said Nora proudly, "but I figured out the wind all by myself."',
+      q: [['Why wouldn\'t the kite fly at first?', 'Nora was not using the wind', 'The string broke', 'It was raining'],
+        ['How did Nora find out where the wind came from?', 'She held up a wet finger', 'She looked at a map', 'She asked a bird'],
+        ['How did Nora feel at the end?', 'Proud', 'Scared', 'Bored']],
+    },
+    {
+      id: 'octopus', icon: '🐙', title: 'The Clever Octopus',
+      text: 'An octopus is one of the cleverest animals in the sea. It has eight arms covered in suckers that can taste and feel. An octopus can change the color of its skin in less than a second. It does this to hide from enemies or to sneak up on crabs. Some octopuses can even change the bumps on their skin to look like rocks or seaweed. Octopuses are good at solving puzzles, too. In aquariums, scientists have watched them unscrew jars to reach the food inside. Because an octopus has no bones, it can squeeze through any hole bigger than its beak. That makes it an amazing escape artist!',
+      q: [['What can an octopus\'s suckers do?', 'Taste and feel', 'See in the dark', 'Make bubbles'],
+        ['Why does an octopus change color?', 'To hide or to sneak up on food', 'Because it is cold', 'To show it is sleepy'],
+        ['What does "escape artist" mean here?', 'Someone very good at getting out of places', 'A painter who lives in the sea', 'An animal that draws']],
+    },
+    {
+      id: 'moon', icon: '🌕', title: 'Footprints on the Moon',
+      text: 'In 1969, astronauts walked on the Moon for the very first time. They left footprints in the gray, dusty ground. Those footprints are probably still there today! On Earth, wind and rain slowly wipe footprints away. But the Moon has no air, so there is no wind, and there is no rain either. Nothing moves the dust unless a space rock crashes nearby. The Moon is also completely silent. Sound needs air to travel, so the astronauts talked to each other using radios inside their helmets. Someday, new explorers may visit and find those first footprints, still sharp after all these years.',
+      q: [['Why are the footprints probably still there?', 'The Moon has no wind or rain', 'Astronauts guard them', 'They were painted on'],
+        ['How did the astronauts talk to each other?', 'With radios in their helmets', 'By shouting', 'By writing notes'],
+        ['What would happen if you shouted on the Moon without a radio?', 'Nobody would hear you', 'It would echo loudly', 'The dust would blow away']],
+    },
+    {
+      id: 'map', icon: '🗺️', title: 'Grandpa\'s Treasure Map',
+      text: 'Grandpa gave Leila and Omar an old map of the backyard. A dotted line started at the back door. "Walk ten steps to the apple tree," Leila read aloud. Under the tree, they found a folded note. It said, "Now find something that tells the time but has no numbers." Omar looked all around the garden. "The sundial!" he shouted. Next to the sundial was a second note: "Look where the water waits for the flowers." The children raced to the watering can and tipped it over. Out fell a small tin box. Inside were two pairs of binoculars and a card that said, "For bird watching with Grandpa. Saturday at sunrise!"',
+      q: [['Where did the dotted line on the map start?', 'At the back door', 'At the apple tree', 'At the sundial'],
+        ['What "tells the time but has no numbers"?', 'A sundial', 'A watering can', 'A calendar'],
+        ['What was the treasure for?', 'Bird watching with Grandpa', 'Buying apples', 'Watering flowers']],
+    },
   ];
 
   function create(h) {
@@ -349,13 +377,21 @@ const Reading = (() => {
       const box = el('div', 'game-card story');
       view.append(box);
       const timers = [];
-      let tick = 0;
+      let tick = 0, pacer = 0;
+      const PACES = [[0, 'Off'], [100, '🐢 100'], [130, '🐇 130'], [160, '🚀 160'], [200, '⚡ 200']];
       const bests = () => store.get('story-best', {});
       function list() {
-        clearInterval(tick);
+        clearInterval(tick); clearInterval(pacer);
         const b = bests();
         box.innerHTML = `<h2>Story Time 📖</h2><p class="note">Read a short story, then answer 3 questions without looking back.
-          Tap any word you don't know to hear it.</p><div class="story-list"></div>`;
+          Tap any word you don't know to hear it.</p>
+          <div class="pace-row"><span>Reading guide:</span>${PACES.map(([v, label]) => `<button class="pace${v === store.get('pace', 0) ? ' on' : ''}" data-pace="${v}">${label}</button>`).join('')}</div>
+          <p class="pace-help">The guide lights up each word at a steady speed. Keep your eyes on it! Try a faster one when it feels easy.</p>
+          <div class="story-list"></div>`;
+        box.querySelectorAll('.pace').forEach((b) => b.addEventListener('click', () => {
+          store.set('pace', +b.dataset.pace); sfx('pick');
+          box.querySelectorAll('.pace').forEach((x) => x.classList.toggle('on', x === b));
+        }));
         const listEl = box.querySelector('.story-list');
         for (const s of STORIES) {
           const it = el('button', 'story-pick');
@@ -378,6 +414,22 @@ const Reading = (() => {
           text.append(sp, i < words.length - 1 ? ' ' : '');
         });
         const t0 = Date.now(), doneBtn = box.querySelector('.st-done');
+        // Reading guide: light up one word at a time at the chosen speed
+        const pace = store.get('pace', 0), spans = [...text.querySelectorAll('.w')];
+        if (pace) {
+          text.classList.add('paced');
+          let at = 0;
+          const step = () => {
+            if (at > 0) spans[at - 1].classList.replace('on', 'past');
+            if (at >= spans.length) { clearInterval(pacer); return; }
+            const sp = spans[at++];
+            sp.classList.add('on');
+            const r = sp.getBoundingClientRect();
+            if (r.bottom > innerHeight - 90 || r.top < 0) sp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          };
+          step();
+          pacer = setInterval(step, 60000 / pace);
+        }
         // Nobody reads faster than about 400 words a minute, so the button waits until real reading was possible.
         const minMs = (words.length / 400) * 60000;
         tick = setInterval(() => {
@@ -385,7 +437,7 @@ const Reading = (() => {
           if (doneBtn.disabled && Date.now() - t0 >= minMs) { doneBtn.disabled = false; doneBtn.textContent = "I'm done reading ✓"; }
         }, 250);
         doneBtn.addEventListener('click', () => {
-          clearInterval(tick);
+          clearInterval(tick); clearInterval(pacer);
           const secs = Math.max(1, (Date.now() - t0) / 1000);
           quiz(s, Math.round(words.length / (secs / 60)));
         });
@@ -438,7 +490,7 @@ const Reading = (() => {
         ask();
       }
       list();
-      return () => { clearInterval(tick); timers.forEach(clearTimeout); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+      return () => { clearInterval(tick); clearInterval(pacer); timers.forEach(clearTimeout); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
     }
 
     return [

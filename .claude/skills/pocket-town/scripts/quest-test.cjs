@@ -80,8 +80,8 @@ function startBot() {
   await page.click('[data-game="jump"]');
   await page.waitForSelector('.jq-hero');
   check('two heroes to pick', (await page.locator('.jq-hero').count()) === 2);
-  check('4 worlds, only the first open', (await page.locator('.jq-level').count()) === 4
-    && (await page.locator('.jq-level[disabled]').count()) === 3);
+  check('5 worlds, only the first open', (await page.locator('.jq-level').count()) === 5
+    && (await page.locator('.jq-level[disabled]').count()) === 4);
   check('breadcrumb Home › Star Quest › Jump Quest', /Star Quest.*Jump Quest/.test(await page.textContent('#crumbs')));
   await page.click('.jq-hero[data-hero="jade"]');
   await shot(page, 'quest-jump-menu');
@@ -109,7 +109,7 @@ function startBot() {
     if (info.state !== 'done') break;
   }
   await page.evaluate(() => clearInterval(window.__bot));
-  check('progress saved: all worlds unlocked', (await page.evaluate(() => (JSON.parse(localStorage.getItem('quest-jump-progress')) || {}).unlocked)) === 4);
+  check('progress saved: all worlds unlocked', (await page.evaluate(() => (JSON.parse(localStorage.getItem('quest-jump-progress')) || {}).unlocked)) === 5);
 
   // Leaving a game through the breadcrumb returns to the menu
   await page.click('#crumbs a[href="#"]');
@@ -232,7 +232,7 @@ function startBot() {
 
   // Story Time: list, read, words-per-minute, 3 questions, saved best
   await page.goto(`${BASE}quest/#story`);
-  check('Story Time: 8 stories to choose', (await page.locator('.story-pick').count()) === 8);
+  check('Story Time: 12 stories to choose', (await page.locator('.story-pick').count()) === 12);
   await shot(page, 'quest-story-list');
   await page.click('.story-pick[data-story="bees"]');
   await page.waitForSelector('.story-text .w');
@@ -253,7 +253,37 @@ function startBot() {
   check('Story Time: 3 of 3 and a words-per-minute speed', /3 of 3/.test(res) && /\d+ words per minute/.test(res), res.match(/\d+ words per minute/)?.[0]);
   await shot(page, 'quest-story-done');
   await page.click('.st-more');
+  // Reading guide: words light up one at a time at the chosen speed
+  await page.click('.pace[data-pace="200"]');
+  await page.click('.story-pick[data-story="moon"]');
+  await page.waitForSelector('.story-text.paced .w.on');
+  const at1 = await page.evaluate(() => [...document.querySelectorAll('.story-text .w')].findIndex((w) => w.classList.contains('on')));
+  await page.waitForTimeout(1300);
+  const at2 = await page.evaluate(() => [...document.querySelectorAll('.story-text .w')].findIndex((w) => w.classList.contains('on')));
+  check('Reading guide moves about 200 words a minute', at2 - at1 >= 3 && at2 - at1 <= 6, `${at1} → ${at2}`);
+  await shot(page, 'quest-story-pacer');
+  await page.goto(`${BASE}quest/`);
+  await page.goto(`${BASE}quest/#story`);
+  await page.click('.pace[data-pace="0"]');
   check('Story Time: best result shown on the list', /⭐⭐⭐ · \d+ words\/min/.test(await page.textContent('.story-pick[data-story="bees"]')));
+
+  // Daily Mission: 3 games picked for today; doing all 3 gives +3 stars and starts a streak
+  await page.evaluate(() => { localStorage.removeItem('quest-mission'); localStorage.removeItem('quest-streak'); });
+  await page.goto(`${BASE}quest/`);
+  await page.waitForSelector('.m-item');
+  const ids = await page.$$eval('.m-item', (a) => a.map((x) => x.dataset.mission));
+  const groups = await page.evaluate((list) => list.map((id) => window.__quest.GAMES.find((g) => g.id === id).group), ids);
+  check('Mission: 3 different games, starting with reading and a Brain Gym game', ids.length === 3 && new Set(ids).size === 3 && groups[0] === 'Reading' && groups[1] === 'Brain Gym', ids.join(','));
+  await shot(page, 'quest-mission');
+  const before = await stars();
+  for (const id of ids) {
+    await page.goto(`${BASE}quest/#${id}`);
+    await page.evaluate(() => window.__quest.award(1, 'test'));
+  }
+  await page.waitForTimeout(2800);
+  check('Mission: all 3 done gives +3 bonus stars', (await stars()) === before + 6);
+  await page.goto(`${BASE}quest/`);
+  check('Mission: shows complete and a 1-day streak', /Mission complete/.test(await page.textContent('.mission')) && /🔥 1 day in a row/.test(await page.textContent('.m-streak')));
   await ctx.close();
 
   // Phones: menu, a game card and Jump Quest fit with no sideways scroll
