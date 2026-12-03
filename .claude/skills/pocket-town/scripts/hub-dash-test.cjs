@@ -30,7 +30,7 @@ const fakeBluetooth = () => {
 
   // Home hub
   await page.goto(BASE);
-  check('hub shows 3 games + next idea', (await page.locator('.tile').count()) === 4);
+  check('hub shows 4 games + next idea', (await page.locator('.tile').count()) === 5);
   check('hub breadcrumb is Home', (await page.textContent('#crumbs')).trim() === '🏠Home');
   if (OUT) await page.screenshot({ path: `${OUT}/hub-desktop.png` });
 

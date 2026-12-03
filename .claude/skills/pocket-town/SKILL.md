@@ -22,6 +22,13 @@ Flash cards for the user's baby (6 months old in Dec 2026). **Do not put the chi
 - Each category tap requests full screen and a wake lock where available (not on iPhone Safari, where Add to Home Screen gives full screen).
 - Keep cards big, bright and short. Only use emoji that render on both Windows and iPhone (Emoji 12 or older).
 
+## Star Quest (`quest/`)
+
+Games for the user's 9-year-old daughter (likes platformers; working on attention). **No names of family members on the site.** Jump Quest is an **original** game (sister heroes Ruby and Jade, blobs, gems, gates). Never copy Mario/Luigi or any other existing game's characters, art, music or levels. Always describe the attention games as practice, not treatment.
+- `quest.js`: `store` (localStorage keys prefixed `quest-`), Web Audio `SFX`, `award(n, why)` (stars, today's count, toast, `BADGES`), `GAMES` (menu tiles in groups Adventure / Brain Gym / Calm & Focus), hash routes `#jump #stopgo #memory #findit #breathe #timer`. Each `start(view)` returns a cleanup function. `fitTop()` sets `--top` so the game fills the screen under a top bar that wraps.
+- `jump.js`: `JumpQuest.{mount, LEVELS, QUIZ}`. Tiles are 48 px, 11 rows (land on rows 9 and 10). A level spec has `land` ranges, `blocks [x, row, n]`, `gems [x, row, n]`, `enemies`, `gates` (rows 5 to 8, opened by a right answer), `springs` (row 8), `checkpoint` and `goal`. Rules (checked by the test's bot): gaps of 3 tiles or fewer, every enemy/gate/spring/checkpoint on land, no block within 6 tiles before a gate, no spring within 7 tiles before a gate or under a block, and not too many hazards close together.
+- Test hook: `#view.__jq` (`state`: menu/play/ask/done, `player`, `level`, `stats`, `start(i)`, `finish()`). `.jq-panel[hidden]` needs `display:none` because the panel sets `display:flex`.
+
 ## Dash Robot (`dash/`)
 
 Plays with a Wonder Workshop Dash over **Web Bluetooth** (Chrome/Edge on Windows, Mac, ChromeOS, Android; never iPhone/iPad Safari).
@@ -140,16 +147,18 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 
 Run these before every push.
 
-1. **Syntax**: `for f in town/game.js sw.js shared/*.js dash/*.js baby/*.js; do node --check $f || break; done`
+1. **Syntax**: `for f in town/game.js sw.js shared/*.js dash/*.js baby/*.js quest/*.js; do node --check $f || break; done`
 2. **Smoke test** with Playwright. It drives the installed Microsoft Edge, or falls back to Chromium. Install Playwright in a scratch folder, *not* in the repo:
    ```sh
    cd <scratchpad> && npm init -y >/dev/null && npm install --silent playwright@1.50.1
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/smoke-test.cjs "http://127.0.0.1:8765/town/"
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/hub-dash-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/baby-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
+   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/quest-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    ```
    Serve the repo first (`python -m http.server 8765 --bind 127.0.0.1`). `hub-dash-test.cjs` checks the hub, breadcrumbs,
    every Dash section, and the exact Bluetooth bytes Dash receives, using a pretend Dash (fake `navigator.bluetooth`).
+   `quest-test.cjs` has a bot that plays all four Jump Quest worlds (takes about 2 minutes); if it gets stuck, the level is probably too hard for a child too.
    Pass the live URL instead to test the deployed site. Any `FAIL` line, or any page error, makes it exit with code 1.
 3. **Screenshots** for any visual or layout change. Check at least iPhone 13 portrait and landscape (`devices['iPhone 13']`, `devices['iPhone 13 landscape']`) and 1280×720, then **look at the images**. Past layout bugs only showed up this way: a too-wide intro row in portrait, and step pictures cut off in landscape.
 

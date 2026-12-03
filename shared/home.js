@@ -8,6 +8,10 @@ const HOME_GAMES = [
     href: 'baby/', icon: '👶', color: '#ff8fb8',
   },
   {
+    id: 'quest', title: 'Star Quest', blurb: 'Jump, think and focus games for big kids',
+    href: 'quest/', icon: '🌟', color: '#ffd166',
+  },
+  {
     id: 'town', title: 'Pocket Town', blurb: 'Play pretend: feed, dress up and shop',
     href: 'town/', icon: '🏡', color: '#ffd23f',
   },
