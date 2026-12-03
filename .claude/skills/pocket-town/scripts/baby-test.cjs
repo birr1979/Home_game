@@ -63,6 +63,7 @@ const spy = () => {
   await page.click('#back');
   await page.waitForTimeout(300);
   check('quick tap on back stays', !(await page.isHidden('#stage')));
+  check('quick tap on back shows the hold hint', await page.evaluate(() => document.querySelector('#back').classList.contains('hint')));
   const back = await page.locator('#back').boundingBox();
   await page.mouse.move(back.x + 20, back.y + 20); await page.mouse.down(); await page.waitForTimeout(1100); await page.mouse.up();
   await page.waitForTimeout(200);
@@ -144,6 +145,22 @@ const spy = () => {
       check(`${name}: ${cat} card fits the screen`, fits);
       await shot(p, `${name}-baby-${cat}`);
     }
+    // Finger on the back button, like an iPad: iOS sends pointercancel during a long press, which must not stop the hold
+    const cdp = await c.newCDPSession(p);
+    const b = await p.locator('#back').boundingBox();
+    const pt = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+    const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : pt });
+    await touch('touchStart'); await p.waitForTimeout(150); await touch('touchEnd');
+    await p.waitForTimeout(100);
+    check(`${name}: short touch on back stays and shows the hint`, !(await p.isHidden('#stage')) && await p.isVisible('#back.hint'));
+    await shot(p, `${name}-baby-back-hint`);
+    await touch('touchStart');
+    await p.waitForTimeout(200);
+    await p.evaluate(() => document.querySelector('#back').dispatchEvent(new PointerEvent('pointercancel', { pointerType: 'touch', bubbles: true })));
+    await p.waitForTimeout(1000);
+    await touch('touchEnd');
+    await p.waitForTimeout(200);
+    check(`${name}: holding back with a finger returns to the menu (even if iOS cancels the pointer)`, await p.isHidden('#stage') && await p.isVisible('#cats'));
     await c.close();
   }
 

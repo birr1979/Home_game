@@ -111,6 +111,12 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .hold-ring { fill: none; stroke: var(--ink); stroke-width: 6; stroke-dasharray: 176; stroke-dashoffset: 176; }
 .hold.holding .hold-ring { transition: stroke-dashoffset .9s linear; stroke-dashoffset: 0; }
 .hold span { position: relative; }
+.hold { touch-action: none; -webkit-touch-callout: none; }
+.hold.hint::after {
+  content: "Hold ⬅ to go back"; position: absolute; left: 0; top: calc(100% + 10px); z-index: 5; pointer-events: none;
+  padding: 8px 14px; border-radius: 999px; background: #fff; color: var(--ink); white-space: nowrap;
+  font: 800 16px system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+}
 
 /* The card fills the screen: picture on top, word underneath */
 .card {

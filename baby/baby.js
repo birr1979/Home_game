@@ -315,16 +315,30 @@
     if (e.key === 'ArrowLeft') show(state.i - 1, -1);
   });
 
-  // Hold to go back: a ring fills for 0.9 s, then back to the menu.
+  // Hold to go back: a ring fills for 0.9 s, then back to the menu. A quick tap shows a hint.
+  // Fingers are followed with touch events (preventDefault stops iPad Safari and Guided Access from
+  // taking over a long press, which sends pointercancel); mouse and pen use pointer events.
   const back = $('#back');
-  let holdTimer = 0;
-  const release = () => { clearTimeout(holdTimer); back.classList.remove('holding'); };
-  back.addEventListener('pointerdown', (e) => {
+  let holdTimer = 0, hintTimer = 0;
+  const startHold = (e) => {
     e.preventDefault();
+    if (holdTimer) return;
+    back.classList.remove('hint');
     back.classList.add('holding');
-    holdTimer = setTimeout(() => { release(); location.hash = ''; }, 900);
-  });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => back.addEventListener(t, release));
+    holdTimer = setTimeout(() => { holdTimer = 0; back.classList.remove('holding'); location.hash = ''; }, 900);
+  };
+  const release = () => {
+    if (!holdTimer) return;
+    clearTimeout(holdTimer); holdTimer = 0;
+    back.classList.remove('holding');
+    back.classList.add('hint');
+    clearTimeout(hintTimer); hintTimer = setTimeout(() => back.classList.remove('hint'), 2200);
+  };
+  back.addEventListener('touchstart', startHold, { passive: false });
+  back.addEventListener('touchend', release);
+  back.addEventListener('touchcancel', release);
+  back.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') startHold(e); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => back.addEventListener(t, (e) => { if (e.pointerType !== 'touch') release(); }));
   back.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') location.hash = ''; });
 
   function setAuto(on) {
