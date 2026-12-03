@@ -89,6 +89,7 @@
 
   const GAMES = [
     { id: 'jump', group: 'Adventure', icon: '🏃‍♀️', title: 'Jump Quest', skill: 'Maths · spelling · science', color: '#ffd166', blurb: 'Run, jump and answer questions to open the gates', start: startJump, wide: true },
+    ...Reading.create({ el, sfx, award, store, speak, rand, shuffle }),
     { id: 'stopgo', group: 'Brain Gym', icon: '🛑', title: 'Stop & Go', skill: 'Self-control', color: '#ff8fa3', blurb: 'Tap the stars, freeze for the stop signs', start: startStopGo },
     { id: 'memory', group: 'Brain Gym', icon: '🎵', title: 'Memory Lights', skill: 'Working memory', color: '#9ad9ff', blurb: 'Watch the lights, then copy the pattern', start: startMemory },
     { id: 'findit', group: 'Brain Gym', icon: '🔍', title: 'Find It', skill: 'Focus and looking', color: '#a7f0b5', blurb: 'Spot the one that is different', start: startFindIt },
@@ -108,7 +109,7 @@
     head.append(status);
     view.append(head);
 
-    for (const group of ['Adventure', 'Brain Gym', 'Calm & Focus']) {
+    for (const group of ['Adventure', 'Reading', 'Brain Gym', 'Calm & Focus']) {
       view.append(el('h2', 'group-title', group));
       const grid = el('div', 'quest-grid');
       for (const g of GAMES.filter((x) => x.group === group)) {
@@ -123,6 +124,7 @@
       view.append(grid);
     }
     view.append(el('p', 'grown-ups', 'For grown-ups: each game takes 1 to 3 minutes and gives stars straight away. '
+      + 'Reading games (about grade 4) build reading speed, word meaning and understanding: Story Time shows words per minute, but understanding comes first. '
       + 'Brain Gym practises self-control, working memory and focused attention; the Focus Timer breaks homework into short sprints with movement breaks. '
       + 'These are practice games, not a treatment. For attention worries, her doctor and school can help most.'));
   }

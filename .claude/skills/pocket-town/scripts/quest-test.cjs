@@ -69,7 +69,8 @@ function startBot() {
   await page.goto(BASE);
   await page.click('[data-game="quest"]');
   await page.waitForSelector('.quest-tile');
-  check('6 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 6);
+  check('10 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 10);
+  check('Reading group comes right after Adventure', (await page.locator('.group-title').allTextContents()).join('|') === 'Adventure|Reading|Brain Gym|Calm & Focus');
   check('breadcrumb Home › Star Quest', /Home.*Star Quest/.test(await page.textContent('#crumbs')));
   check('grown-ups note says practice, not treatment', /not a treatment/.test(await page.textContent('.grown-ups')));
   await page.waitForTimeout(500);
@@ -113,7 +114,7 @@ function startBot() {
   // Leaving a game through the breadcrumb returns to the menu
   await page.click('#crumbs a[href="#"]');
   await page.waitForSelector('.quest-tile');
-  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 6);
+  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 10);
   const have = await stars(), badgeCount = await page.locator('.badges span:not(.none)').count();
   check('badges match the stars earned', have >= 5 ? badgeCount >= 1 : badgeCount === 0 && /more ⭐ for/.test(await page.textContent('.next')), `${have} stars, ${badgeCount} badges`);
 
@@ -177,6 +178,82 @@ function startBot() {
   await page.waitForTimeout(1300);
   check('Focus Timer: pause holds the time', (await page.textContent('.ft-time')) === held && (await page.textContent('.ft-pause')) === 'Keep going');
   await shot(page, 'quest-timer');
+
+  // ---------- Reading ----------
+  // Flash Words: read the flashed word, then pick it (play all 20 right)
+  await page.goto(`${BASE}quest/#flash`);
+  await page.click('.go-btn');
+  // Remember each flashed word the moment it appears (flashes get as short as 0.2 s)
+  await page.evaluate(() => new MutationObserver(() => { const e = document.querySelector('.fw-word.show'); if (e) window.__flashed = e.textContent; })
+    .observe(document.querySelector('.game-card'), { subtree: true, childList: true, characterData: true, attributes: true }));
+  const flashBefore = await stars();
+  for (let r = 0; r < 20; r++) {
+    await page.waitForFunction((n) => document.querySelector('.rd-round')?.textContent === `Word ${n} / 20` && document.querySelector('.rd-opt'), r + 1, { timeout: 5000 });
+    const w = await page.evaluate(() => window.__flashed);
+    if (r === 0) await shot(page, 'quest-flash');
+    if (r === 0) check('Flash Words: 4 look-alike choices, word hidden', (await page.locator('.rd-opt').count()) === 4 && (await page.textContent('.fw-word')) === '?');
+    await page.click(`.rd-opt[data-w="${w}"]`);
+    if (r === 0) {
+      await page.waitForFunction(() => document.querySelector('.rd-round').textContent.startsWith('Word 2') && !document.querySelector('.rd-opt'));
+      check('Flash Words: right answer makes the flash faster', (await page.textContent('.rd-speed')) === '⚡ 840 ms');
+    }
+  }
+  await page.waitForSelector('.game-card .result');
+  check('Flash Words: 20 right gives 3 stars', /20<\/b> of 20|20 of 20/.test(await page.innerHTML('.game-card .result')) && (await stars()) === flashBefore + 3);
+
+  // True or Silly: answer using the game's own sentence lists, check scoring and the 60 s clock
+  await page.goto(`${BASE}quest/#truesilly`);
+  await page.click('.go-btn');
+  for (let k = 0; k < 8; k++) {
+    await page.waitForSelector('.ts-sentence.show');
+    const isTrue = await page.evaluate(() => Reading.TRUE.includes(document.querySelector('.ts-sentence').textContent));
+    await page.click(isTrue ? '.ts-btn.yes' : '.ts-btn.no');
+  }
+  await page.waitForTimeout(300);
+  check('True or Silly: right answers are counted', /✅ 8\s+✗ 0/.test(await page.textContent('.ts-score')));
+  check('True or Silly: 60 second clock runs', /⏱️ (5\d|60) s/.test(await page.textContent('.ts-time')));
+  await shot(page, 'quest-truesilly');
+
+  // Fill the Gap: a wrong word is marked, the right word fills the gap; finish all 10
+  await page.goto(`${BASE}quest/#gap`);
+  await page.click('.go-btn');
+  const gapBefore = await stars();
+  for (let k = 0; k < 10; k++) {
+    await page.waitForFunction((n) => document.querySelector('.rd-round')?.textContent === `Sentence ${n} / 10`, k + 1);
+    const ans = await page.evaluate(() => { const t = document.querySelector('.gap-sentence').textContent; const g = Reading.GAPS.find((x) => t === x[0].replace('___', '______')); return g && g[1]; });
+    if (k === 0) {
+      check('Fill the Gap: sentence found in the word list', !!ans);
+      await shot(page, 'quest-gap');
+    }
+    await page.click(`.rd-opt:text-is("${ans}")`);
+  }
+  await page.waitForSelector('.game-card .result');
+  check('Fill the Gap: 10 first-try answers give 3 stars', (await stars()) === gapBefore + 3);
+
+  // Story Time: list, read, words-per-minute, 3 questions, saved best
+  await page.goto(`${BASE}quest/#story`);
+  check('Story Time: 8 stories to choose', (await page.locator('.story-pick').count()) === 8);
+  await shot(page, 'quest-story-list');
+  await page.click('.story-pick[data-story="bees"]');
+  await page.waitForSelector('.story-text .w');
+  await page.click('.story-text .w >> nth=3');
+  check('Story Time: tapping a word marks it (and says it)', await page.isVisible('.story-text .w.heard'));
+  await shot(page, 'quest-story-read');
+  check('Story Time: "done" waits so she has to read', await page.isDisabled('.st-done'));
+  await page.waitForSelector('.st-done:not([disabled])', { timeout: 25000 });
+  await page.click('.st-done');
+  for (let k = 0; k < 3; k++) {
+    await page.waitForFunction((n) => (document.querySelector('.game-card .sg-top')?.textContent || '').includes(`Question ${n} / 3`), k + 1);
+    const ans = await page.evaluate(() => { const q = document.querySelector('.st-q').textContent; return Reading.STORIES.find((s) => s.id === 'bees').q.find((x) => x[0] === q)[1]; });
+    if (k === 0) await shot(page, 'quest-story-question');
+    await page.click(`.rd-opt:text-is("${ans}")`);
+  }
+  await page.waitForSelector('.game-card .result');
+  const res = await page.textContent('.game-card');
+  check('Story Time: 3 of 3 and a words-per-minute speed', /3 of 3/.test(res) && /\d+ words per minute/.test(res), res.match(/\d+ words per minute/)?.[0]);
+  await shot(page, 'quest-story-done');
+  await page.click('.st-more');
+  check('Story Time: best result shown on the list', /⭐⭐⭐ · \d+ words\/min/.test(await page.textContent('.story-pick[data-story="bees"]')));
   await ctx.close();
 
   // Phones: menu, a game card and Jump Quest fit with no sideways scroll
@@ -194,6 +271,17 @@ function startBot() {
     await p.waitForTimeout(400);
     await shot(p, `${name}-quest-stopgo`);
     check(`${name}: Stop & Go has no sideways scroll`, !(await wide()));
+    await p.goto(`${BASE}quest/#story`);
+    await p.click('.story-pick[data-story="lighthouse"]');
+    await p.waitForTimeout(400);
+    await shot(p, `${name}-quest-story`);
+    check(`${name}: Story Time has no sideways scroll`, !(await wide()));
+    await p.goto(`${BASE}quest/#truesilly`);
+    await p.click('.go-btn');
+    await p.waitForTimeout(400);
+    await shot(p, `${name}-quest-truesilly`);
+    const fit = await p.evaluate(() => [...document.querySelectorAll('.ts-btn')].every((b) => b.getBoundingClientRect().bottom <= innerHeight + 1));
+    check(`${name}: True or Silly buttons fit on screen`, fit);
     await p.goto(`${BASE}quest/#jump`);
     await p.waitForSelector('.jq-hero');
     await p.waitForTimeout(400);

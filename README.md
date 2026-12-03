@@ -40,13 +40,17 @@ For big kids (about 8 to 10). Every game is short and gives stars straight away;
 - **Jump Quest** (Adventure): an original side-scroller with two sister heroes, Ruby and Jade. Run, jump,
   collect gems and bounce on springs through 4 worlds. Locked gates ask a question: adding and taking away,
   times tables, spelling, and science and world facts. Arrow keys / WASD / Space, or the on-screen buttons.
+- **Reading** (about grade 4, read fast *and* understand): **Flash Words** (a word flashes, pick it from
+  look-alikes; the flash gets faster), **True or Silly?** (60 seconds of quick sentence decisions),
+  **Fill the Gap** (choose the word that fits) and **Story Time** (8 short stories: words per minute, then
+  3 questions without looking back; tap a word to hear it; "done" unlocks only after real reading time).
 - **Brain Gym**: **Stop & Go** (tap the stars, freeze for stop signs: self-control), **Memory Lights**
   (copy a growing pattern: working memory), **Find It** (spot the different picture: focused looking).
 - **Calm & Focus**: **Calm Breath** (one minute of box breathing with a bubble) and **Focus Timer**
   (5 to 25 minute homework sprints, each followed by a movement break).
 
 These are practice games, not a treatment for attention difficulties. Levels and questions are in
-`quest/jump.js`; everything else is in `quest/quest.js`.
+`quest/jump.js`, reading games and their content in `quest/reading.js`, everything else in `quest/quest.js`.
 
 ## Dash Robot
 
@@ -94,7 +98,7 @@ The town is saved automatically on the device. ↺ starts it over.
 | `dash/data.js` | Dash content: dances, sight words and sound names |
 | `shared/musicbox.js` | Kids' songs and the music box that plays them (Dash and Baby Learn) |
 | `baby/index.html`, `baby/baby.css`, `baby/baby.js`, `baby/cards.js` | Baby Learn: page, styles, logic and card content |
-| `quest/index.html`, `quest/quest.css`, `quest/quest.js`, `quest/jump.js` | Star Quest: page, styles, menu and mini-games, and the Jump Quest platformer |
+| `quest/index.html`, `quest/quest.css`, `quest/quest.js`, `quest/jump.js`, `quest/reading.js` | Star Quest: page, styles, menu and mini-games, the Jump Quest platformer, and the reading games |
 | `sw.js` | Service worker that makes every game work offline |
 | `manifest.webmanifest`, `icons/` | Lets the app be installed to the home screen |
 | `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |
