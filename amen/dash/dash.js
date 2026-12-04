@@ -586,7 +586,7 @@
   const crumbs = $('#crumbs'), view = $('#view');
   function route() {
     const section = SECTIONS.find((s) => `#${s.id}` === location.hash);
-    const trail = [{ icon: '🏠', label: 'Home', href: '../' }, { icon: '🤖', label: 'Dash Robot', href: '#' }];
+    const trail = [{ icon: '🏠', label: 'Home', href: '../../' }, { icon: '👶', label: 'Amen', href: '../' }, { icon: '🤖', label: 'Dash Robot', href: '#' }];
     if (section) trail.push({ icon: section.icon, label: section.title });
     renderCrumbs(crumbs, trail);
     view.replaceChildren();
@@ -601,5 +601,5 @@
   // For the test script: the pieces that must match the Python project byte for byte.
   window.__dash = { soundPayload, movePayload, parseNotes, songBeats, songDance, MOVES, renderSong };
 
-  registerServiceWorker('../sw.js', '../');
+  registerServiceWorker('../../sw.js', '../../');
 })();

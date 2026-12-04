@@ -12,11 +12,6 @@ const JumpQuest = (() => {
 
   const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function numberChoices(answer, spread) {
-    const set = new Set([answer]);
-    while (set.size < 3) { const c = answer + rand(-spread, spread); if (c >= 0 && c !== answer) set.add(c); }
-    return shuffle([...set]).map(String);
-  }
   const SPELLING = [
     ['because', 'becuase', 'beacuse'], ['friend', 'freind', 'frend'], ['beautiful', 'beutiful', 'beautifull'],
     ['different', 'diffrent', 'differant'], ['believe', 'beleive', 'belive'], ['tomorrow', 'tommorow', 'tomorow'],
@@ -40,49 +35,17 @@ const JumpQuest = (() => {
     ['What is the closest star to Earth?', 'The Sun', 'The Moon', 'Mars'],
     ['What makes a rainbow?', 'Sunlight and rain', 'Wind and snow', 'Clouds and sand'],
   ];
-  // Library Land: reading words. [word, right, wrong, wrong]
-  const SAME = [
-    ['big', 'huge', 'tiny', 'slow'], ['happy', 'glad', 'grumpy', 'tired'], ['fast', 'quick', 'late', 'heavy'],
-    ['small', 'tiny', 'giant', 'loud'], ['begin', 'start', 'finish', 'forget'], ['shout', 'yell', 'whisper', 'sleep'],
-    ['brave', 'bold', 'afraid', 'sleepy'], ['smart', 'clever', 'silly', 'sticky'], ['scared', 'afraid', 'calm', 'proud'],
-    ['quiet', 'silent', 'noisy', 'bright'], ['difficult', 'hard', 'easy', 'soft'], ['enormous', 'gigantic', 'little', 'narrow'],
-    ['gift', 'present', 'problem', 'pocket'], ['finish', 'end', 'begin', 'enjoy'], ['stare', 'gaze', 'blink', 'shout'],
-    ['giggle', 'laugh', 'cry', 'yawn'], ['damp', 'wet', 'dry', 'warm'], ['repair', 'fix', 'break', 'paint'],
-  ];
-  const OPPOSITE = [
-    ['hot', 'cold', 'warm', 'spicy'], ['early', 'late', 'soon', 'first'], ['empty', 'full', 'open', 'clean'],
-    ['always', 'never', 'often', 'sometimes'], ['ancient', 'modern', 'old', 'broken'], ['float', 'sink', 'swim', 'drift'],
-    ['rough', 'smooth', 'bumpy', 'hard'], ['shallow', 'deep', 'wet', 'low'], ['generous', 'selfish', 'kind', 'rich'],
-    ['arrive', 'leave', 'come', 'wait'], ['victory', 'defeat', 'prize', 'game'], ['whisper', 'shout', 'talk', 'listen'],
-    ['increase', 'decrease', 'grow', 'add'], ['borrow', 'lend', 'take', 'keep'], ['wide', 'narrow', 'long', 'tall'],
-    ['brave', 'cowardly', 'strong', 'bold'], ['noisy', 'quiet', 'loud', 'busy'], ['entrance', 'exit', 'door', 'hallway'],
-  ];
-  const SOUNDALIKE = [
-    ['I can ___ the ocean waves.', 'hear', 'here'], ['They forgot ___ lunch boxes.', 'their', 'there', 'they\'re'],
-    ['We ate ___ cookies each.', 'two', 'too', 'to'], ['Put the book over ___.', 'there', 'their', 'they\'re'],
-    ['I want to come ___!', 'too', 'two', 'to'], ['We waited for an ___.', 'hour', 'our'],
-    ['Can you ___ a letter to Grandma?', 'write', 'right'], ['I ___ the answer!', 'know', 'no'],
-    ['Please ___ for me at the gate.', 'wait', 'weight'], ['The dog wagged ___ tail.', 'its', 'it\'s'],
-    ['I bought a ___ of shoes.', 'pair', 'pear'], ['The ___ is shining brightly.', 'sun', 'son'],
-    ['She ___ a blue dress to the party.', 'wore', 'war'], ['The wind ___ the leaves away.', 'blew', 'blue'],
-    ['We saw a ___ in the forest.', 'deer', 'dear'], ['I ___ a great book yesterday.', 'read', 'red'],
-  ];
   const QUIZ = {
     add() {
-      if (Math.random() < 0.5) { const a = rand(12, 60), b = rand(5, 39); return { q: `${a} + ${b} = ?`, a: String(a + b), c: numberChoices(a + b, 10) }; }
+      // Typed answers (no choices to guess from)
+      if (Math.random() < 0.5) { const a = rand(12, 60), b = rand(5, 39); return { q: `${a} + ${b} = ?`, a: String(a + b) }; }
       const a = rand(30, 99), b = rand(5, 29);
-      return { q: `${a} − ${b} = ?`, a: String(a - b), c: numberChoices(a - b, 10) };
+      return { q: `${a} − ${b} = ?`, a: String(a - b) };
     },
-    times() { const a = rand(2, 10), b = rand(2, 10); return { q: `${a} × ${b} = ?`, a: String(a * b), c: numberChoices(a * b, Math.max(4, a)) }; },
+    times() { const a = rand(2, 10), b = rand(2, 10); return { q: `${a} × ${b} = ?`, a: String(a * b) }; },
     spell() { const [ok, w1, w2] = SPELLING[rand(0, SPELLING.length - 1)]; return { q: 'Which one is spelled right?', a: ok, c: shuffle([ok, w1, w2]) }; },
     facts() { const [q, ok, w1, w2] = FACTS[rand(0, FACTS.length - 1)]; return { q, a: ok, c: shuffle([ok, w1, w2]) }; },
-    words() {
-      const kind = rand(0, 2);
-      if (kind === 0) { const [w, ok, ...no] = SAME[rand(0, SAME.length - 1)]; return { q: `Which word means the same as "${w}"?`, a: ok, c: shuffle([ok, ...no]) }; }
-      if (kind === 1) { const [w, ok, ...no] = OPPOSITE[rand(0, OPPOSITE.length - 1)]; return { q: `What is the opposite of "${w}"?`, a: ok, c: shuffle([ok, ...no]) }; }
-      const [q, ok, ...no] = SOUNDALIKE[rand(0, SOUNDALIKE.length - 1)];
-      return { q, a: ok, c: shuffle([ok, ...no]) };
-    },
+    words: () => QBank.words(),
   };
 
   /* ================= Levels ================= */
@@ -216,32 +179,24 @@ const JumpQuest = (() => {
       if (level) level.checkpointReached = level.checkpointReached || false;
     }
 
+    let asker = null;
     function ask(gate) {
       paused = true; state = 'ask';
-      const q = QUIZ[level.spec.quiz]();
-      let first = true;
       stats.asked++;
-      showPanel(`
-        <div class="jq-lock">🔒</div>
-        <h2 class="jq-q">${q.q}</h2>
-        <div class="jq-choices">${q.c.map((c) => `<button class="jq-choice" data-c="${c}">${c}</button>`).join('')}</div>
-        <p class="jq-sub jq-feedback">Answer to open the gate!</p>`);
-      panel.querySelectorAll('.jq-choice').forEach((b) => b.addEventListener('click', () => {
-        if (b.dataset.c === q.a) {
-          b.classList.add('right');
-          hooks.sfx('right');
-          if (first) stats.firstTry++;
+      showPanel('<div class="jq-lock">🔒</div><div class="jq-ask"></div><p class="jq-sub">Answer to open the gate!</p>');
+      asker = Ask.mount(panel.querySelector('.jq-ask'), {
+        dark: true,
+        sfx: hooks.sfx,
+        next: () => QUIZ[level.spec.quiz](),
+        onRight({ firstTry }) {
+          asker.destroy(); asker = null;
+          if (firstTry) stats.firstTry++;
           gate.open = true;
           for (let y = 5; y <= 8; y++) level.grid[y][gate.col] = ' ';
           burst(gate.col * T + T / 2, 7 * T, '#ffd166', 18);
-          setTimeout(() => { hidePanel(); state = 'play'; paused = false; last = performance.now(); }, 650);
-        } else {
-          first = false;
-          b.classList.add('wrong'); b.disabled = true;
-          hooks.sfx('wrong');
-          panel.querySelector('.jq-feedback').textContent = 'Not quite. Try another one!';
-        }
-      }));
+          hidePanel(); state = 'play'; paused = false; last = performance.now();
+        },
+      });
     }
 
     function finish() {
@@ -259,7 +214,7 @@ const JumpQuest = (() => {
         <h2>${LEVELS[i].name} done!</h2>
         <ul class="jq-results">
           <li>💎 Gems: <b>${stats.gems} / ${total}</b> ${stats.gems >= total / 2 ? '✔' : '(get half for a star)'}</li>
-          <li>🔓 Gates right first time: <b>${stats.firstTry} / ${stats.asked}</b> ${stats.firstTry === stats.asked ? '✔' : ''}</li>
+          <li>🔓 Gates right first time (no guessing): <b>${stats.firstTry} / ${stats.asked}</b> ${stats.firstTry === stats.asked ? '✔' : ''}</li>
           <li>⏱️ Time: <b>${Math.round(stats.time)} s</b></li>
         </ul>
         <div class="jq-row">
@@ -571,6 +526,7 @@ const JumpQuest = (() => {
     root.__jq = { get state() { return state; }, get player() { return player; }, get level() { return level; }, get stats() { return stats; }, start, finish };
 
     return function unmount() {
+      if (asker) asker.destroy();
       cancelAnimationFrame(raf); ro.disconnect();
       removeEventListener('keydown', onKey); removeEventListener('keyup', onKey);
       document.removeEventListener('visibilitychange', onHide);

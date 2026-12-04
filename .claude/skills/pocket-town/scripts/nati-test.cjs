@@ -1,0 +1,211 @@
+// Nati's apps: Football Club + Tech Lab.
+// Usage: NODE_PATH=<dir>/node_modules node nati-test.cjs [base-url] [screenshot-dir]
+const { chromium, devices } = require('playwright');
+const { answer, wrong, info } = require('./ask-helper.cjs');
+
+const BASE = process.argv[2] || 'https://birr1979.github.io/Home_game/';
+const OUT = process.argv[3];
+const results = [], errors = [];
+const check = (name, ok, note = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${note ? `  (${note})` : ''}`);
+const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => {}; };
+
+(async () => {
+  let browser;
+  try { browser = await chromium.launch({ channel: 'msedge' }); } catch (_) { browser = await chromium.launch(); }
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(quiet);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  const shot = async (p, n) => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png` }); };
+  const stars = () => page.evaluate(() => window.__arena.stars());
+
+  // Home › Nati › Football Club
+  await page.goto(BASE);
+  await page.click('[data-kid="nati"]');
+  await page.waitForSelector('[data-app]');
+  check('Nati page has Football Club + Tech Lab', (await page.locator('[data-app]').count()) === 2);
+  await shot(page, 'nati-page');
+  await page.click('[data-app="football"]');
+  await page.waitForSelector('.quest-tile');
+  check('Football Club: 4 games', (await page.locator('.quest-tile').count()) === 4);
+  check('breadcrumb Home › Nati › Football Club', /Home.*Nati.*Football Club/.test(await page.textContent('#crumbs')));
+  await shot(page, 'nati-football-menu');
+
+  // Football Brain: two wrong answers → No guessing + a new question; then finish 10
+  await page.click('[data-game="brain"]');
+  await page.click('.go-btn');
+  const q1 = await wrong(page, '.fc-ask');
+  await page.waitForTimeout(200);
+  check('Football Brain: answers are locked until you read', q1.typed || (await page.locator('.fc-ask .ask-c:not([disabled])').count()) <= 3);
+  await wrong(page, '.fc-ask');
+  await page.waitForTimeout(200);
+  check('Football Brain: 2 wrong answers say No guessing', /No guessing/.test(await page.textContent('.fc-ask .ask-fb')));
+  await shot(page, 'nati-noguess');
+  await page.waitForTimeout(2400);
+  const q2 = await info(page, '.fc-ask');
+  check('…and change the question', q2.q !== q1.q, `${q1.q} → ${q2.q}`);
+  check('…still question 1', /Question 1 \/ 10/.test(await page.textContent('.sg-top')));
+  for (let k = 0; k < 10; k++) {
+    await page.waitForFunction((n) => new RegExp(`Question ${n} / 10`).test(document.querySelector('.sg-top')?.textContent || ''), k + 1);
+    await answer(page, '.fc-ask');
+    if (k === 1) await shot(page, 'nati-brain');
+  }
+  await page.waitForSelector('.result');
+  check('Football Brain: 9 of 10 first try (one was swapped)', /9\s*of 10/.test(await page.textContent('.result')), await page.textContent('.result'));
+
+  // Manager Maths: typed answers on the number pad
+  await page.goto(`${BASE}nati/football/`);
+  await page.goto(`${BASE}nati/football/#manager`);
+  await page.click('.go-btn');
+  const m1 = await info(page, '.fc-ask');
+  check('Manager Maths: typed answer, no choices', m1.typed && (await page.locator('.fc-ask .ask-pad button').count()) === 12);
+  await shot(page, 'nati-manager');
+  const before = await stars();
+  for (let k = 0; k < 8; k++) {
+    await page.waitForFunction((n) => new RegExp(`${n} / 8`).test(document.querySelector('.sg-top')?.textContent || ''), k + 1);
+    await answer(page, '.fc-ask');
+  }
+  await page.waitForSelector('.result');
+  check('Manager Maths: 8 of 8 gives stars', /8\s*of 8/.test(await page.textContent('.result')) && (await stars()) > before);
+
+  // Penalty Shootout: question → slow aim → shot → dive
+  await page.goto(`${BASE}nati/football/`);
+  await page.goto(`${BASE}nati/football/#penalty`);
+  await page.click('.go-btn');
+  await answer(page, '.pk-ask');
+  await page.waitForSelector('.pk-tap');
+  check('Penalty: right first time gives slow-motion aim', /slow-motion/.test(await page.textContent('.pk-msg')));
+  await page.waitForTimeout(500);
+  await shot(page, 'nati-penalty-aim');
+  await page.click('.pk-tap');
+  await page.waitForTimeout(300);
+  await page.click('.pk-tap');
+  await page.waitForFunction(() => /GOAL|Saved|Wide|Over/.test(document.querySelector('.pk-msg').textContent), null, { timeout: 4000 });
+  check('Penalty: the shot is taken', (await page.textContent('.pk-myou')).length > 0, await page.textContent('.pk-msg'));
+  await page.waitForSelector('.pk-dives button', { timeout: 4000 });
+  await page.click('.pk-dives button[data-z="1"]');
+  await shot(page, 'nati-penalty-keeper');
+  await page.waitForFunction(() => document.querySelector('.pk-mcpu').textContent.length > 0, null, { timeout: 5000 });
+  check('Penalty: their kick is taken, back to kick 2', true);
+  await page.waitForSelector('.pk-ask', { timeout: 5000 });
+  check('Penalty: kick 2 asks a new question', /Penalty 2/.test(await page.textContent('.pk-msg')));
+
+  // Keeper Reflex starts and shows shots
+  await page.goto(`${BASE}nati/football/`);
+  await page.goto(`${BASE}nati/football/#reflex`);
+  await page.click('.go-btn');
+  check('Keeper Reflex: 3 zones', (await page.locator('.rx-zone').count()) === 3);
+  await page.waitForFunction(() => [...document.querySelectorAll('.rx-ball')].some((b) => b.textContent), null, { timeout: 6000 });
+  check('Keeper Reflex: a shot comes', true);
+  await shot(page, 'nati-reflex');
+
+  // Tech Lab
+  await page.goto(`${BASE}nati/`);
+  await page.click('[data-app="tech"]');
+  await page.waitForSelector('.quest-tile');
+  check('Tech Lab: 4 games', (await page.locator('.quest-tile').count()) === 4);
+  check('breadcrumb Home › Nati › Tech Lab', /Home.*Nati.*Tech Lab/.test(await page.textContent('#crumbs')));
+  await shot(page, 'nati-tech-menu');
+  check('Tech Lab shares stars with Football Club', (await stars()) > 0);
+
+  // Code the Striker: level 1 = K, level 2 = F R K
+  await page.click('[data-game="code"]');
+  await page.waitForSelector('.cd-level');
+  check('Code the Striker: 9 levels', (await page.locator('.cd-level').count()) === 9);
+  for (const [i, prog] of [[0, ['K']], [1, ['F', 'R', 'K']]]) {
+    if (i === 0) await page.click('.cd-level[data-i="0"]');
+    const s0 = await stars();
+    for (const k of prog) await page.click(`.cd-cmd[data-k="${k}"]`);
+    if (i === 1) await shot(page, 'nati-striker');
+    await page.click('.cd-run');
+    await page.waitForFunction((n) => window.__arena.stars() >= n, s0 + 3, { timeout: 15000 }).catch(() => {});
+    check(`Code the Striker: level ${i + 1} scores for 3 stars`, (await stars()) === s0 + 3, await page.textContent('.cd-msg'));
+    if (i === 0) { await page.waitForSelector('.cd-next:not([hidden])'); await page.click('.cd-next'); }
+  }
+
+  // Binary Bits: build and read 10 rounds
+  await page.goto(`${BASE}nati/tech/`);
+  await page.goto(`${BASE}nati/tech/#binary`);
+  await page.click('.go-btn');
+  for (let r = 1; r <= 10; r++) {
+    await page.waitForFunction((n) => new RegExp(`Round ${n} / 10`).test(document.querySelector('.sg-top')?.textContent || ''), r);
+    if (r % 2) {
+      const vals = await page.$$eval('.bn-row .bn-card b', (a) => a.map((x) => +x.textContent));
+      let t = +(await page.textContent('.bn-target'));
+      for (let i = 0; i < vals.length; i++) if (t >= vals[i]) { t -= vals[i]; await page.click(`.bn-card[data-i="${i}"]`); }
+      if (r === 1) await shot(page, 'nati-binary');
+      await page.click('.bn-check');
+    } else {
+      if (r === 2) { await page.waitForSelector('.bn-ask .ask-q'); await shot(page, 'nati-binary-read'); }
+      await answer(page, '.bn-ask');
+    }
+  }
+  await page.waitForSelector('.result');
+  check('Binary Bits: 10 of 10', /10\s*of 10/.test(await page.textContent('.result')));
+
+  // Secret Codes: decode with the shift
+  await page.goto(`${BASE}nati/tech/`);
+  await page.goto(`${BASE}nati/tech/#cipher`);
+  await page.click('.go-btn');
+  for (let r = 1; r <= 6; r++) {
+    await page.waitForFunction((n) => new RegExp(`Message ${n} / 6`).test(document.querySelector('.sg-top')?.textContent || ''), r);
+    const plain = await page.evaluate(() => {
+      const k = +document.querySelector('.note b').textContent.match(/\d+/)[0], A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      return document.querySelector('.cp-code').textContent.replace(/[A-Z]/g, (c) => A[(A.indexOf(c) - k + 26) % 26]);
+    });
+    if (r === 1) {
+      await page.fill('.cp-in', 'WRONG'); await page.click('.cp-check');
+      await page.fill('.cp-in', 'NOPE'); await page.click('.cp-check');
+      check('Secret Codes: 2 wrong answers say No guessing + new message', /No guessing/.test(await page.textContent('.cp-msg')) && (await page.evaluate(() => document.querySelector('.cp-code').textContent)) !== (await page.evaluate(() => 0)));
+      await shot(page, 'nati-cipher');
+      const p2 = await page.evaluate(() => {
+        const k = +document.querySelector('.note b').textContent.match(/\d+/)[0], A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        return document.querySelector('.cp-code').textContent.replace(/[A-Z]/g, (c) => A[(A.indexOf(c) - k + 26) % 26]);
+      });
+      check('…the new message is a different one', p2 !== plain);
+      await page.fill('.cp-in', p2.toLowerCase());
+    } else await page.fill('.cp-in', plain);
+    await page.press('.cp-in', 'Enter');
+  }
+  await page.waitForSelector('.result');
+  check('Secret Codes: 5 of 6 cracked first time', /5\s*of 6/.test(await page.textContent('.result')), await page.textContent('.result'));
+
+  // Tech Quiz
+  await page.goto(`${BASE}nati/tech/`);
+  await page.goto(`${BASE}nati/tech/#quiz`);
+  await page.click('.go-btn');
+  for (let k = 0; k < 10; k++) {
+    await page.waitForFunction((n) => new RegExp(`Question ${n} / 10`).test(document.querySelector('.sg-top')?.textContent || ''), k + 1);
+    await answer(page, '.fc-ask');
+  }
+  await page.waitForSelector('.result');
+  check('Tech Quiz: 10 of 10', /10\s*of 10/.test(await page.textContent('.result')));
+  await ctx.close();
+
+  // Phones
+  for (const [name, dev] of [['iphone-portrait', devices['iPhone 13']], ['iphone-landscape', devices['iPhone 13 landscape']]]) {
+    const c = await browser.newContext({ ...dev });
+    await c.addInitScript(quiet);
+    const p = await c.newPage();
+    p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+    const fits = async (label) => check(`${name}: ${label} has no sideways scroll`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+    for (const [url, label, act] of [
+      ['nati/', 'Nati page'], ['nati/football/', 'Football menu'],
+      ['nati/football/#manager', 'Manager Maths keypad', '.go-btn'], ['nati/football/#penalty', 'Penalty', '.go-btn'],
+      ['nati/tech/#code', 'Code the Striker', '.cd-level[data-i="0"]'], ['nati/tech/#cipher', 'Secret Codes', '.go-btn'],
+    ]) {
+      await p.goto(`${BASE}nati/`);
+      await p.goto(BASE + url);
+      if (act) { await p.click(act); await p.waitForTimeout(400); }
+      await fits(label);
+      if (OUT) await p.screenshot({ path: `${OUT}/${name}-${label.replace(/\W+/g, '-').toLowerCase()}.png` });
+    }
+    await c.close();
+  }
+
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await browser.close();
+  console.log(`Nati test: ${BASE}`);
+  console.log(results.join('\n'));
+  process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);
+})().catch((e) => { console.error('Nati test crashed:', e.message); console.log(results.join('\n')); process.exit(1); });

@@ -4,7 +4,9 @@
 // Exits with code 1 if any check fails or the page throws an error.
 const { chromium } = require('playwright');
 
-const target = process.argv[2] || 'https://birr1979.github.io/Home_game/town/';
+const target = process.argv[2] || 'https://birr1979.github.io/Home_game/maki/town/';
+const unlockRooms = () => { const d = new Date(); localStorage.setItem('pocket-town-locks', JSON.stringify({ date: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, upTo: 5 })); };
+const { answer, wrong, info } = require('./ask-helper.cjs');
 
 (async () => {
   let browser;
@@ -12,6 +14,7 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/town/';
   // 6000 x 700 shows the whole world at scale 1, so every room is on screen.
   const ctx = await browser.newContext({ viewport: { width: 6000, height: 700 } });
   const page = await ctx.newPage();
+  await page.addInitScript(unlockRooms);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -178,6 +181,7 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/town/';
   {
     const sctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const sp = await sctx.newPage();
+    await sp.addInitScript(unlockRooms);
     sp.on('pageerror', (e) => errors.push(e.message));
     // Record what the voice is asked to say instead of speaking it.
     await sp.addInitScript(() => {
@@ -206,8 +210,39 @@ const target = process.argv[2] || 'https://birr1979.github.io/Home_game/town/';
 
   // Service worker cache version (http/https only).
   if (/^https?:/.test(target)) {
-    const sw = await page.evaluate(async () => (await (await fetch('../sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/));
+    const sw = await page.evaluate(async () => (await (await fetch('../../sw.js', { cache: 'no-store' })).text()).match(/CACHE = '([^']+)'/));
     check('service worker reachable', !!sw, sw ? sw[1] : '');
+  }
+
+  // Room locks: a fresh day starts with only the bedroom open.
+  {
+    const lc = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const lp = await lc.newPage();
+    lp.on('pageerror', (e) => errors.push(e.message));
+    await lp.goto(target, { waitUntil: 'load' });
+    await lp.click('#playBtn', { force: true });
+    await lp.waitForTimeout(600);
+    check('rooms 1-5 start locked', (await lp.locator('.dot.locked').count()) === 5);
+    await lp.click('.dot[data-room="3"]');
+    await lp.waitForSelector('#lockbox:not([hidden])');
+    check('tapping a far room asks to open the next one', /Kitchen/.test(await lp.textContent('#lockbox .lock-title')));
+    // Two wrong answers: "No guessing" and a new question.
+    const first = await wrong(lp, '#lockbox .lock-ask');
+    await lp.waitForTimeout(first.typed ? 300 : 1400);
+    await wrong(lp, '#lockbox .lock-ask');
+    await lp.waitForTimeout(300);
+    check('two wrong answers say No guessing', /No guessing/.test(await lp.textContent('#lockbox .ask-fb')));
+    await lp.waitForTimeout(2500);
+    const second = await info(lp, '#lockbox .lock-ask');
+    check('…and change the question', second.q !== first.q, `${first.q} → ${second.q}`);
+    if (process.env.OUT) await lp.screenshot({ path: require('path').join(process.env.OUT, 'town-lock.png') });
+    await answer(lp, '#lockbox .lock-ask');
+    await lp.waitForTimeout(1200);
+    check('right answer opens the kitchen', (await lp.locator('.dot.locked').count()) === 4 && await lp.evaluate(() => window.__town.currentRoom() === 1));
+    check('lock dialog closes', await lp.isHidden('#lockbox'));
+    const saved = await lp.evaluate(() => JSON.parse(localStorage.getItem('pocket-town-locks')).upTo);
+    check('opened rooms are saved for today', saved === 1);
+    await lc.close();
   }
 
   await browser.close();

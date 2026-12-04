@@ -32,11 +32,14 @@ const spy = () => {
   const said = () => page.evaluate(() => window.__said[window.__said.length - 1]);
 
   await page.goto(BASE);
-  check('hub lists Baby Learn first', (await page.getAttribute('.tile >> nth=0', 'data-game')) === 'baby');
-  await page.click('[data-game="baby"]');
+  check('hub lists Amen first', (await page.getAttribute('.tile >> nth=0', 'data-kid')) === 'amen');
+  await page.click('[data-kid="amen"]');
+  await page.waitForSelector('[data-app="baby"]');
+  check('Amen page lists Baby Learn first', (await page.getAttribute('.tile >> nth=0', 'data-app')) === 'baby');
+  await page.click('[data-app="baby"]');
   await page.waitForSelector('.cat');
   check('15 things to learn on the launch screen', (await page.locator('.cat').count()) === 15);
-  check('breadcrumb Home › Baby Learn', /Home.*Baby Learn/.test(await page.textContent('#menuCrumbs')));
+  check('breadcrumb Home › Baby Learn', /Home.*Amen.*Baby Learn/.test(await page.textContent('#menuCrumbs')));
   await page.waitForTimeout(900);
   await shot(page, 'baby-menu');
 
@@ -77,23 +80,23 @@ const spy = () => {
   check('number 3 is counted out loud', (await said()) === 'Three! One, two, three.', await said());
   await page.waitForTimeout(1600);
   await shot(page, 'baby-numbers');
-  await page.goto(`${BASE}baby/#letters`);
+  await page.goto(`${BASE}amen/baby/#letters`);
   await page.waitForSelector('#card .big');
   check('letters start with Aa for apple', (await page.textContent('#card .big')) === 'Aa' && /A is for apple/.test(await said()));
   await page.waitForTimeout(700);
   await shot(page, 'baby-letters');
-  await page.goto(`${BASE}baby/#look`);
+  await page.goto(`${BASE}amen/baby/#look`);
   await page.waitForSelector('#card svg');
   check('Look & See shows a black and white picture', (await page.locator('#card .pic svg').count()) === 1);
   await page.waitForTimeout(700);
   await shot(page, 'baby-look');
-  await page.goto(`${BASE}baby/#colours`);
+  await page.goto(`${BASE}amen/baby/#colours`);
   await page.waitForSelector('#card .word');
   await page.waitForTimeout(700);
   await shot(page, 'baby-colours');
 
   // Auto play moves on by itself
-  await page.goto(`${BASE}baby/#shapes`);
+  await page.goto(`${BASE}amen/baby/#shapes`);
   await page.waitForSelector('#card .word');
   await page.click('#auto');
   await page.waitForTimeout(3200);
@@ -101,7 +104,7 @@ const spy = () => {
   await page.click('#auto');
 
   // Tap party
-  await page.goto(`${BASE}baby/#party`);
+  await page.goto(`${BASE}amen/baby/#party`);
   await page.waitForSelector('.party-hint');
   for (let k = 0; k < 4; k++) { await page.mouse.click(300 + k * 180, 300 + (k % 2) * 150); await page.waitForTimeout(120); }
   check('tap party makes bursts', (await page.locator('.burst').count()) >= 3);
@@ -109,7 +112,7 @@ const spy = () => {
   await shot(page, 'baby-party');
 
   // Lullabies
-  await page.goto(`${BASE}baby/#songs`);
+  await page.goto(`${BASE}amen/baby/#songs`);
   await page.waitForSelector('.song');
   check('11 lullabies', (await page.locator('.song').count()) === 11);
   await page.click('.song[data-song="lullaby"]');
@@ -130,12 +133,12 @@ const spy = () => {
     await c.addInitScript(spy);
     const p = await c.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-    await p.goto(`${BASE}baby/`);
+    await p.goto(`${BASE}amen/baby/`);
     await p.waitForTimeout(900);
     await shot(p, `${name}-baby-menu`);
     check(`${name}: no sideways scroll`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
     for (const cat of ['animals', 'numbers', 'letters']) {
-      await p.goto(`${BASE}baby/#${cat}`);
+      await p.goto(`${BASE}amen/baby/#${cat}`);
       await p.waitForSelector('#card .word');
       if (cat === 'numbers') { await p.evaluate(() => { window.location.hash = 'numbers'; }); }
       await p.waitForTimeout(700);

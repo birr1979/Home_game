@@ -325,8 +325,8 @@ const Reading = (() => {
         box.querySelector('.go-btn').addEventListener('click', play);
       }
       function play() {
-        const items = shuffle(GAPS).slice(0, 10);
-        let n = 0, firstTry = 0;
+        const pool = shuffle(GAPS), items = pool.splice(0, 10);
+        let n = 0, firstTry = 0, noCredit = false;
         const t0 = performance.now();
         box.innerHTML = '<div class="sg-top"><span class="rd-round"></span><span class="rd-first"></span></div><p class="gap-sentence"></p><div class="rd-opts"></div><p class="sg-msg"></p>';
         const sentence = box.querySelector('.gap-sentence'), opts = box.querySelector('.rd-opts'), msg = box.querySelector('.sg-msg');
@@ -334,7 +334,8 @@ const Reading = (() => {
           if (n >= items.length) return done();
           const [s, a, ...wrongs] = items[n];
           n++;
-          let first = true;
+          let first = !noCredit, misses = 0;
+          noCredit = false;
           box.querySelector('.rd-round').textContent = `Sentence ${n} / ${items.length}`;
           box.querySelector('.rd-first').textContent = `⭐ ${firstTry}`;
           const [before, after] = s.split('___');
@@ -351,7 +352,16 @@ const Reading = (() => {
                 timers.push(setTimeout(round, 1100));
               } else {
                 first = false; sfx('wrong'); b.classList.add('wrong'); b.disabled = true;
-                msg.textContent = 'Read it again. Which word makes sense?';
+                misses++;
+                if (misses >= 2) {
+                  // Two wrong: no guessing. Swap in a new sentence (this one earns no star).
+                  opts.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+                  msg.innerHTML = '<b>🙅 No guessing!</b> Here is a new sentence. Read every word first.';
+                  if (pool.length) items[n - 1] = pool.shift();
+                  noCredit = true;
+                  n--;
+                  timers.push(setTimeout(round, 2000));
+                } else msg.textContent = 'Read it again. Which word makes sense?';
               }
             });
             return b;

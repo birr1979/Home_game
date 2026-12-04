@@ -131,6 +131,7 @@
     { id: 'stopgo', group: 'Brain Gym', icon: '🛑', title: 'Stop & Go', skill: 'Self-control', color: '#ff8fa3', blurb: 'Tap the stars, freeze for the stop signs', start: startStopGo },
     { id: 'memory', group: 'Brain Gym', icon: '🎵', title: 'Memory Lights', skill: 'Working memory', color: '#9ad9ff', blurb: 'Watch the lights, then copy the pattern', start: startMemory },
     { id: 'findit', group: 'Brain Gym', icon: '🔍', title: 'Find It', skill: 'Focus and looking', color: '#a7f0b5', blurb: 'Spot the one that is different', start: startFindIt },
+    { id: 'robot', group: 'Code', icon: '🤖', title: 'Robot Path', skill: 'Coding', color: '#c9b8ff', blurb: 'Program the robot, step by step, to reach the star', start: (view) => Coder.mount(view, { theme: 'robot', levels: Coder.ROBOT_LEVELS, store, sfx, award, prefix: 'robot' }) },
     { id: 'breathe', group: 'Calm & Focus', icon: '🫧', title: 'Calm Breath', skill: 'Calm down', color: '#c9b8ff', blurb: 'Breathe with the bubble for one minute', start: startBreathe },
     { id: 'timer', group: 'Calm & Focus', icon: '⏱️', title: 'Focus Timer', skill: 'Homework sprints', color: '#ffc59e', blurb: 'Work for a short time, then a movement break', start: startTimer },
   ];
@@ -157,7 +158,7 @@
       <p class="m-note">${m.complete ? 'Mission complete! Come back tomorrow to keep your streak. 🌟' : `Play all 3 today for a bonus +3 ⭐ (${m.done.length} / 3 done)`}</p>`;
     view.append(card);
 
-    for (const group of ['Adventure', 'Reading', 'Brain Gym', 'Calm & Focus']) {
+    for (const group of ['Adventure', 'Reading', 'Brain Gym', 'Code', 'Calm & Focus']) {
       view.append(el('h2', 'group-title', group));
       const grid = el('div', 'quest-grid');
       for (const g of GAMES.filter((x) => x.group === group)) {
@@ -478,7 +479,7 @@
   function route() {
     if (cleanup) { cleanup(); cleanup = null; }
     const game = GAMES.find((g) => `#${g.id}` === location.hash);
-    const trail = [{ icon: '🏠', label: 'Home', href: '../' }, { icon: '🌟', label: 'Star Quest', href: '#' }];
+    const trail = [{ icon: '🏠', label: 'Home', href: '../../' }, { icon: '🌟', label: 'Maki', href: '../' }, { icon: '⭐', label: 'Star Quest', href: '#' }];
     if (game) trail.push({ icon: game.icon, label: game.title });
     renderCrumbs(crumbs, trail);
     view.replaceChildren();
@@ -500,5 +501,5 @@
   route();
 
   window.__quest = { award, stars, GAMES, missionGames, mission, streak };
-  registerServiceWorker('../sw.js', '../');
+  registerServiceWorker('../../sw.js', '../../');
 })();

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Home Games</title>
+  <meta name="description" content="Our family's games in one place.">
+  <meta name="theme-color" content="#7b5cff">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/png" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Home Games">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="../shared/app.css">
+  <link rel="stylesheet" href="../shared/crumbs.css">
+</head>
+<body>
+  <header class="topbar">
+    <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
+  </header>
+
+  <h1 class="logo" id="kidName"></h1>
+  <p class="tagline" id="kidBlurb"></p>
+
+  <main class="tiles" id="apps"></main>
+
+  <script src="../shared/home.js"></script>
+  <script>
+    'use strict';
+    const kid = KIDS.find((k) => k.id === 'amen');
+    document.title = `${kid.name} · Home Games`;
+    renderCrumbs(document.getElementById('crumbs'), [{ icon: '🏠', label: 'Home', href: '../' }, { icon: kid.icon, label: kid.name }]);
+    document.getElementById('kidName').innerHTML = `<span class="kid-icon">${kid.icon}</span> ${kid.name}`;
+    document.getElementById('kidBlurb').textContent = kid.blurb;
+    renderTiles(document.getElementById('apps'), kid.apps, 'app');
+    registerServiceWorker('../sw.js', '../');
+  </script>
+</body>
+</html>

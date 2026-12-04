@@ -30,24 +30,30 @@ const fakeBluetooth = () => {
 
   // Home hub
   await page.goto(BASE);
-  check('hub shows 4 games + next idea', (await page.locator('.tile').count()) === 5);
+  check('hub shows 3 kids', (await page.locator('[data-kid]').count()) === 3);
   check('hub breadcrumb is Home', (await page.textContent('#crumbs')).trim() === '🏠Home');
   if (OUT) await page.screenshot({ path: `${OUT}/hub-desktop.png` });
 
   // Into Pocket Town and back
-  await page.click('[data-game="town"]');
+  await page.click('[data-kid="maki"]');
+  await page.waitForSelector('[data-app="town"]');
+  check('Maki page has Star Quest + Pocket Town', (await page.locator('[data-app]').count()) === 2);
+  await page.click('[data-app="town"]');
   await page.waitForSelector('#playBtn');
-  check('Pocket Town opens with breadcrumb', /Home.*Pocket Town/.test(await page.textContent('#crumbs')));
+  check('Pocket Town opens with breadcrumb', /Home.*Maki.*Pocket Town/.test(await page.textContent('#crumbs')));
   if (OUT) await page.screenshot({ path: `${OUT}/town-intro.png` });
-  await page.click('#crumbs a');
-  await page.waitForSelector('[data-game="dash"]');
+  await page.click('#crumbs a >> nth=0');
+  await page.waitForSelector('[data-kid="amen"]');
   check('breadcrumb Home goes back to hub', page.url().split('#')[0] === BASE);
 
-  // Dash menu
-  await page.click('[data-game="dash"]');
+  // Amen page, then Dash menu
+  await page.click('[data-kid="amen"]');
+  await page.waitForSelector('[data-app="dash"]');
+  check('Amen page has Baby Learn + Dash Robot', (await page.locator('[data-app]').count()) === 2);
+  await page.click('[data-app="dash"]');
   await page.waitForSelector('.tile');
   check('Dash menu has 5 sections', (await page.locator('.tile').count()) === 5);
-  check('Dash breadcrumb', /Home.*Dash Robot/.test(await page.textContent('#crumbs')));
+  check('Dash breadcrumb', /Home.*Amen.*Dash Robot/.test(await page.textContent('#crumbs')));
   if (OUT) await page.screenshot({ path: `${OUT}/dash-menu.png` });
 
   // Connect the pretend Dash: eye off, tail dimmed, then lights.
@@ -128,10 +134,13 @@ const fakeBluetooth = () => {
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     await p.goto(BASE);
     if (OUT) await p.screenshot({ path: `${OUT}/${name}-hub.png` });
-    await p.goto(`${BASE}dash/#words`);
+    await p.goto(`${BASE}dash/`); // old link redirects
+    await p.waitForURL(/amen\/dash\//);
+    check(`${name}: old dash/ link redirects`, true);
+    await p.goto(`${BASE}amen/dash/#words`);
     await p.waitForSelector('.flash');
     if (OUT) await p.screenshot({ path: `${OUT}/${name}-words.png` });
-    await p.goto(`${BASE}dash/`);
+    await p.goto(`${BASE}amen/dash/`);
     await p.waitForSelector('.tile');
     if (OUT) await p.screenshot({ path: `${OUT}/${name}-dash.png` });
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);

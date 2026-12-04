@@ -1,53 +1,5 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>Baby Learn</title>
-  <meta name="description" content="Big, bright flash cards for babies: animals, colours, numbers, letters, shapes, words, songs and more.">
-  <meta name="theme-color" content="#ff8fb8">
-  <link rel="manifest" href="../manifest.webmanifest">
-  <link rel="icon" type="image/png" href="../icons/icon-192.png">
-  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="../shared/crumbs.css">
-  <link rel="stylesheet" href="baby.css">
-</head>
-<body>
-  <!-- Launch screen: the menu of things to learn -->
-  <section id="menu">
-    <div class="floaters" id="floaters" aria-hidden="true"></div>
-    <header class="top"><nav class="crumbs" id="menuCrumbs" aria-label="You are here"></nav></header>
-    <h1 class="baby-logo" id="logo" aria-label="Baby Learn"></h1>
-    <p class="baby-tag">Tap a picture to learn!</p>
-    <main class="cats" id="cats"></main>
-    <p class="grown-ups">Grown-ups: tap anywhere on a card to go to the next one. To go back, <b>hold</b> the ⬅ button.</p>
-  </section>
-
-  <!-- Full screen learning stage -->
-  <section id="stage" hidden>
-    <header class="stage-top">
-      <button class="hold" id="back" aria-label="Hold to go back">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="hold-ring" cx="32" cy="32" r="28"/></svg>
-        <span aria-hidden="true">⬅</span>
-      </button>
-      <nav class="crumbs stage-crumbs" id="stageCrumbs" aria-label="You are here"></nav>
-      <div class="stage-tools">
-        <button class="round" id="auto" aria-label="Play by itself" aria-pressed="false">▶</button>
-        <button class="round" id="mute" aria-label="Sound on or off" aria-pressed="false">🔊</button>
-      </div>
-    </header>
-    <div class="card" id="card" aria-live="polite"></div>
-    <div class="party-layer" id="party" aria-hidden="true"></div>
-    <div class="songs" id="songs" hidden></div>
-    <div class="dots" id="dots" aria-hidden="true"></div>
-  </section>
-
-  <script src="../shared/home.js"></script>
-  <script src="../shared/musicbox.js"></script>
-  <script src="cards.js"></script>
-  <script src="baby.js"></script>
-</body>
-</html>
+<meta charset="utf-8">
+<title>Moved</title>
+<script>location.replace('../amen/baby/' + location.hash);</script>
+<p>This game moved. <a href="../amen/baby/">Open it here</a>.</p>

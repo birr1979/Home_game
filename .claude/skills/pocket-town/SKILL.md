@@ -1,38 +1,69 @@
 ---
 name: pocket-town
-description: How to change, test and publish Home Games, the kids' PWA in this repo - the Home hub with breadcrumbs, Pocket Town (pretend-play sandbox) and Dash Robot (Web Bluetooth robot dances, songs and sight words). Covers adding games, characters, items, furniture, tap actions, how-to steps, sound effects and music, Dash content, fixing bugs, and deploying to GitHub Pages. Use for any work on this repo.
+description: How to change, test and publish Home Games, the kids' PWA in this repo - the Home hub with one page per kid (Amen - Baby Learn, Dash Robot; Maki - Star Quest, Pocket Town; Nati - Football Club, Tech Lab), breadcrumbs, the shared no-guessing question box, coding puzzles and the Arena app frame. Covers adding games, characters, items, furniture, tap actions, how-to steps, sound effects and music, Dash content, fixing bugs, and deploying to GitHub Pages. Use for any work on this repo.
 ---
 
 # Home Games (Pocket Town, Dash Robot, ...)
 
-The app opens on a **Home hub** (`index.html`) that lists every game as a big tile. Each game lives in its own
-folder and shows a **breadcrumb bar** (🏠 Home › 🤖 Dash Robot › 🔤 Sight Words) so kids can always get back.
+The app opens on a **Home hub** (`index.html`, "Who is playing?") with one tile per kid. Each kid has a folder
+with an `index.html` listing their apps, and each app lives in a folder inside it. Every page shows a
+**breadcrumb bar** (🏠 Home › 👶 Amen › 🤖 Dash Robot › 🔤 Sight Words) so kids can always get back.
 
-- `shared/home.js`: `HOME_GAMES` (the hub's list), `renderCrumbs(el, [{icon, label, href?}, ...])` (last crumb = current page), `registerServiceWorker(path, scope)`.
-- `shared/crumbs.css` is used by every page; `shared/app.css` is the look of the hub and Dash pages (Pocket Town keeps its own `town/style.css`).
-- **Add a game:** new folder with `index.html` (copy `dash/index.html`'s head and header), an entry in `HOME_GAMES`, its files in `sw.js` `ASSETS`, bump `CACHE`, and a test.
-- Pages in folders register the root service worker with `registerServiceWorker('../sw.js', '../')` (Pocket Town does the same in `town/game.js`).
+| Kid | Apps |
+| --- | --- |
+| `amen/` (baby) | `baby/` Baby Learn, `dash/` Dash Robot |
+| `maki/` (big sister) | `quest/` Star Quest, `town/` Pocket Town |
+| `nati/` (oldest, loves football and tech) | `football/` Football Club, `tech/` Tech Lab |
 
-## Baby Learn (`baby/`)
+- **Privacy:** the user asked for the kids' **first names** on the site (2026-12-03). Never add ages, surnames, school or club/academy names, photos or anything else that identifies them.
+- `shared/home.js`: `KIDS = [{id, name, icon, color, blurb, apps: [{id, title, blurb, href, icon, color}]}]`, `renderTiles(el, items, attr)` (sets `data-kid` / `data-app`), `renderCrumbs(el, [{icon, label, href?}, ...])` (last crumb = current page), `registerServiceWorker(path, scope)`.
+- `shared/crumbs.css` is used by every page; `shared/app.css` is the look of the hub, kid pages and Dash (Pocket Town keeps its own `maki/town/style.css`).
+- **Add an app:** new folder inside the kid's folder with `index.html` (copy `amen/dash/index.html`'s head and header, or a Nati app for an Arena app), an entry in that kid's `apps`, its files in `sw.js` `ASSETS`, bump `CACHE`, and a test.
+- Paths: app pages use `../../` for `shared/`, `icons/` and the manifest, and register the root service worker with `registerServiceWorker('../../sw.js', '../../')` (Pocket Town does the same in `maki/town/game.js`). Kid pages use `../`.
+- `baby/ dash/ quest/ town/` hold only redirect stubs (`location.replace('../<kid>/<app>/' + location.hash)`) for old bookmarks and installs. Keep them.
 
-Flash cards for the user's baby (6 months old in Dec 2026). **Do not put the child's name in this section**, because the site is public.
+## No guessing (`shared/ask.js`): the rule for every question
+
+The user's kids tap through choices until one works, so every question goes through `Ask.mount(el, {next, onRight({firstTry, swaps}), sfx, dark})`:
+- `next()` returns `{q, a, c?}`. **No `c` = typed answer** on a number pad (use this for every number answer). With `c` (choices, any order), the buttons stay disabled for `min(3000, 900 + q.length * 22)` ms with a "Read it first" bar.
+- One wrong answer: "Not quite". **Two wrong: "🙅 No guessing!"**, then after 2.2 s a **new question** from `next()`; it can't earn first-try credit.
+- Stars should count `firstTry` answers only. Games that don't use Ask (Fill the Gap, Binary build, Secret Codes) copy the same two-strikes-and-swap rule.
+- Test hook: the mounted element gets class `.ask` and `el.__ask = {answer, typed}`. `scripts/ask-helper.cjs` has `answer(page, rootSel)`, `wrong(...)`, `info(...)`.
+- Landscape phones (`max-height: 500px`): typed questions show the pad to the right of the question.
+
+## Coding puzzles (`shared/coder.js`)
+
+`Coder.mount(root, {theme: 'robot'|'striker', levels, store, sfx, award, prefix})`. Commands `F` (forward), `L`/`R` (turn), `K` (kick, striker only), `x2`/`x3` (repeat the next command); max 30. Levels are `{name, dir, grid: [rows], tip?}` with `P` start, `#` block/defender, `*` star (robot) or `G` goal (striker), `o` ball start. `Coder.par(level, theme)` is the BFS minimum steps (3 stars at par, 2 at par + 3). `ROBOT_LEVELS` (8, Maki's Star Quest "Code" group) and `STRIKER_LEVELS` (9, Nati's Tech Lab). Turns must push animation frames. Keep levels ordered by par.
+
+## Baby Learn (`amen/baby/`)
+
+Flash cards for the user's baby. First name only on the site (see Privacy).
 - `cards.js`: content. Each card is `{e | svg, w, s, bg?, fg?, n?, big?, quiet?}`. `CATEGORIES` holds the menu tiles; `kind` is `party`, `songs` or `mix`, and anything else is flash cards.
 - `baby.js` has the launch screen (logo letters, floating pictures, tiles), `open`/`close` of the full-screen `#stage`, `show()` for a card (chime + `speechSynthesis`), the tap party, and lullabies (`MusicBox.renderSong` on an `<audio>` element).
 - Input rules: a tap anywhere goes next, with a 650 ms guard against fast double taps. Swiping goes back or forward. Leaving needs a 900 ms hold on `#back`. Esc and the arrow keys work for grown-ups. Hash routes `#animals` etc. drive everything.
 - Each category tap requests full screen and a wake lock where available (not on iPhone Safari, where Add to Home Screen gives full screen).
 - Keep cards big, bright and short. Only use emoji that render on both Windows and iPhone (Emoji 12 or older).
 
-## Star Quest (`quest/`)
+## Star Quest (`maki/quest/`)
 
-Games for the user's 9-year-old daughter (likes platformers; working on attention). **No names of family members on the site.** Jump Quest is an **original** game (sister heroes Ruby and Jade, blobs, gems, gates). Never copy Mario/Luigi or any other existing game's characters, art, music or levels. Always describe the attention games as practice, not treatment.
-- `quest.js`: `store` (localStorage keys prefixed `quest-`), Web Audio `SFX`, `award(n, why)` (stars, today's count, toast, `BADGES`), `GAMES` (menu tiles in groups Adventure / Brain Gym / Calm & Focus), hash routes `#jump #stopgo #memory #findit #breathe #timer`. Each `start(view)` returns a cleanup function. `fitTop()` sets `--top` so the game fills the screen under a top bar that wraps.
-- `jump.js`: `JumpQuest.{mount, LEVELS, QUIZ}`. Tiles are 48 px, 11 rows (land on rows 9 and 10). A level spec has `land` ranges, `blocks [x, row, n]`, `gems [x, row, n]`, `enemies`, `gates` (rows 5 to 8, opened by a right answer), `springs` (row 8), `checkpoint` and `goal`. Rules (checked by the test's bot): gaps of 3 tiles or fewer, every enemy/gate/spring/checkpoint on land, no block within 6 tiles before a gate, no spring within 7 tiles before a gate or under a block, and not too many hazards close together.
+Games for the user's daughter (about grade 4; likes platformers; working on attention). First name only on the site (see Privacy). Jump Quest is an **original** game (sister heroes Ruby and Jade, blobs, gems, gates). Never copy Mario/Luigi or any other existing game's characters, art, music or levels. Always describe the attention games as practice, not treatment.
+- `quest.js`: `store` (localStorage keys prefixed `quest-`), Web Audio `SFX`, `award(n, why)` (stars, today's count, toast, `BADGES`), `GAMES` (menu tiles in groups Adventure / Reading / Brain Gym / Code / Calm & Focus), hash routes `#jump #stopgo #memory #findit #breathe #timer #robot` plus the reading games. Each `start(view)` returns a cleanup function. `fitTop()` sets `--top` so the game fills the screen under a top bar that wraps.
+- `jump.js`: `JumpQuest.{mount, LEVELS, QUIZ}`. Gates use `Ask.mount(.jq-ask, {dark: true})`; `QUIZ.add`/`QUIZ.times` are typed, `QUIZ.words` is `QBank.words()`. Tiles are 48 px, 11 rows (land on rows 9 and 10). A level spec has `land` ranges, `blocks [x, row, n]`, `gems [x, row, n]`, `enemies`, `gates` (rows 5 to 8, opened by a right answer), `springs` (row 8), `checkpoint` and `goal`. Rules (checked by the test's bot): gaps of 3 tiles or fewer, every enemy/gate/spring/checkpoint on land, no block within 6 tiles before a gate, no spring within 7 tiles before a gate or under a block, and not too many hazards close together.
 - `reading.js`: `Reading.create(helpers)` returns the 4 Reading-group games (`#flash #truesilly #gap #story`); content arrays `LOOKALIKES`, `TRUE`, `SILLY`, `GAPS`, `STORIES` are exported for tests. In every multiple-choice item the **first option is right** (games shuffle). Content is original, grade-4 level, US spelling in stories; keep stories ~100 to 130 words with 3 questions (detail, inference/main idea, vocabulary). Story Time's "done" button stays locked until 400 words/minute was possible, so skimming can't earn stars.
-- Library Land (world 5) uses `QUIZ.words` (`SAME`, `OPPOSITE`, `SOUNDALIKE` lists in `jump.js`, first option right).
+- `shared/questions.js` (`QBank`): `SAME`, `OPPOSITE`, `SOUNDALIKE` (first option right), `words()` (choices), `maths()` (typed grade-4 add/sub, times, division, word problems), `maki()` (a mix; used by Pocket Town's locks).
 - Daily Mission (`quest.js`): `missionGames()` picks 3 ids from today's local date (Reading, Brain Gym, extra); `award()` calls `missionDone(currentGame)`; storage `quest-mission` and `quest-streak`. Story Time's reading guide speed is `quest-pace`.
 - Test hook: `#view.__jq` (`state`: menu/play/ask/done, `player`, `level`, `stats`, `start(i)`, `finish()`). `.jq-panel[hidden]` needs `display:none` because the panel sets `display:flex`.
 
-## Dash Robot (`dash/`)
+## Nati's apps (`nati/`): Football Club and Tech Lab
+
+For the user's oldest son (loves football, knows the players, plays at a football academy, loves technology). **Never name his academy or club on the site.**
+- Both apps use `shared/arena.js`: `Arena.start({prefix: 'nati', kid, app, logo, groups, badges, intro, games(h)})`; `h = {el, store, sfx, tone, speak, award, toast, rand, shuffle, pick, quizRound}`. `quizRound(view, {title, intro, count, next, label, starsFor, bestKey})` runs a round of Ask questions. Stars are shared (`nati-stars`). Test hook `window.__arena = {award, stars, GAMES, store}`.
+- `nati/natibank.js` (`NatiBank`): `FOOTBALL` topics (Rules, World Cup, Players, Clubs & Leagues, FC Positions) with **only stable facts** (no current transfers, standings or "who plays for X now"), `football(topic?)`, `tech()` (choices), `maths()` (typed grade 5-6 manager maths). First option is right; Ask shuffles.
+- `football/football.js`: `#penalty` (Ask question first → aim speed 0.45 if first try; `.pk-tap` twice; keeper reads the shot 34%; defend with `.pk-dives button[data-z]`; 5 each then sudden death), `#brain` (10), `#manager` (8 typed), `#reflex` (`.rx-zone[data-z]`, red fakes).
+- `tech/tech.js`: `#code` (Coder striker), `#binary` (odd rounds build with `.bn-card`, even rounds read via Ask), `#cipher` (Caesar, shifts 1-5, `.cp-in`, `.cp-check`), `#quiz` (10 tech questions).
+- Look: `body.arena` green theme in `shared/arena.css` (copied from Star Quest's menu styles), game styles in `nati/nati.css`.
+
+## Dash Robot (`amen/dash/`)
 
 Plays with a Wonder Workshop Dash over **Web Bluetooth** (Chrome/Edge on Windows, Mac, ChromeOS, Android; never iPhone/iPad Safari).
 Ported from the user's Python project `D:\DASH ROBOT` (bleak + morseapi protocol), which works on the real robot.
@@ -42,7 +73,7 @@ Ported from the user's Python project `D:\DASH ROBOT` (bleak + morseapi protocol
 - Rules from the family: the bright white **eye light always stays off** (`setBrightness(x, 0)`), lights stay soft (slider 5-60%), every travelling move returns to its start (within ~50 cm). Dash's speaker only plays its built-in sounds and 10 Wonder-app recordings (`VOICE0`-`VOICE9`); songs and words play from the device.
 - Without a robot everything except Dash's sounds still works, and the mini Dash in the bottom bar mirrors lights and head.
 
-# Pocket Town (`town/`)
+# Pocket Town (`maki/town/`)
 
 A pretend-play sandbox for young kids (the same genre as Toca Boca, with all-original content).
 There are five rooms side by side: a bedroom, a kitchen, a garden, a bathroom and a market. Friends and things can be
@@ -89,6 +120,8 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 15. start-up and service worker registration
 
 ## Core concepts
+
+- **Room locks** (asked for by the user so Maki answers questions): `LOCK_KEY 'pocket-town-locks'` = `{date, upTo}` (local `y-m-d` without zero padding; a new day resets to 0 = bedroom only). `goRoom(i)` past `upTo` calls `askToOpen(upTo + 1)`, which mounts Ask with `QBank.maki` in `#lockbox .lock-ask`; a right answer raises `upTo` and goes there. `clampCam` stops the camera at the last open room, every locked room has a full-room `.room-lock` cover (tap = ask), and `.dot.locked` shows a lock. Test hook `window.__town = {locks, askToOpen, currentRoom}`. Tests that need every room set `localStorage['pocket-town-locks'] = {date: today, upTo: 5}` in an init script.
 
 - **World**: 5000 × 700 units, with room *i* at x = i·1000 (0 bedroom, 1 kitchen, 2 garden, 3 bathroom, 4 market).
 - **School and money**: room 5 has the `abc` and `fidel` chalkboards (`boardSVG`, letters are `.ltr` text; Amharic uses `ETHIOPIC_FONT`, system fonts only) and three desks. Tapping a board lights a random letter and `say()`s it with the device's built-in `speechSynthesis` voice (respects mute). Amharic uses an `am` voice if the device has one, otherwise the English-spelled sound from `FIDEL_SAY` ("luh", "shuh"…). While the school is on screen (`currentRoom() === 5`) a 1-second timer adds $1 to `money`, shown in `#money`. Each `MARKET_KINDS` item has a random price of $1–9 in `prices` (shown on `#priceboard`, re-rolled on reset). `checkout()` charges the price; without enough money the item hops back off the scanner. `money` and `prices` are saved.
@@ -150,18 +183,19 @@ It is plain HTML, CSS and JS with no build step and no dependencies, installable
 
 Run these before every push.
 
-1. **Syntax**: `for f in town/game.js sw.js shared/*.js dash/*.js baby/*.js quest/*.js; do node --check $f || break; done`
+1. **Syntax**: `for f in sw.js shared/*.js amen/*/*.js maki/*/*.js nati/*.js nati/*/*.js; do node --check $f || break; done`
 2. **Smoke test** with Playwright. It drives the installed Microsoft Edge, or falls back to Chromium. Install Playwright in a scratch folder, *not* in the repo:
    ```sh
    cd <scratchpad> && npm init -y >/dev/null && npm install --silent playwright@1.50.1
-   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/smoke-test.cjs "http://127.0.0.1:8765/town/"
+   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/smoke-test.cjs "http://127.0.0.1:8765/maki/town/"
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/hub-dash-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/baby-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/quest-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
+   NODE_PATH="$PWD/node_modules" node <repo>/.claude/skills/pocket-town/scripts/nati-test.cjs "http://127.0.0.1:8765/" [screenshot-dir]
    ```
    Serve the repo first (`python -m http.server 8765 --bind 127.0.0.1`). `hub-dash-test.cjs` checks the hub, breadcrumbs,
    every Dash section, and the exact Bluetooth bytes Dash receives, using a pretend Dash (fake `navigator.bluetooth`).
-   `quest-test.cjs` has a bot that plays all four Jump Quest worlds (takes about 2 minutes); if it gets stuck, the level is probably too hard for a child too.
+   `quest-test.cjs` has a bot that plays all five Jump Quest worlds (takes about 2 minutes) and answers gates through `__ask`; if it gets stuck, the level is probably too hard for a child too. `smoke-test.cjs` also checks the room locks and the two-wrong-answers swap; `nati-test.cjs` covers every Football Club and Tech Lab game. Totals at v21: hub-dash 28, baby 36, quest 71, nati 40, smoke 33.
    Pass the live URL instead to test the deployed site. Any `FAIL` line, or any page error, makes it exit with code 1.
 3. **Screenshots** for any visual or layout change. Check at least iPhone 13 portrait and landscape (`devices['iPhone 13']`, `devices['iPhone 13 landscape']`) and 1280×720, then **look at the images**. Past layout bugs only showed up this way: a too-wide intro row in portrait, and step pictures cut off in landscape.
 
@@ -173,9 +207,9 @@ Testing gotchas:
 
 ## Publish
 
-1. Bump `CACHE` in `sw.js` (`pocket-town-vN` → `vN+1`). Otherwise installed copies keep old files.
+1. Bump `CACHE` in `sw.js` (`home-games-vN` → `vN+1`; v21 on 2026-12-03). Otherwise installed copies keep old files.
 2. Commit. Author identity is set repo-locally to `birr1979 <birr1979@users.noreply.github.com>`. End messages with the Co-Authored-By line from the session's attribution instructions.
-3. `git push origin main`. SSH is set up (`~/.ssh/id_ed25519`), and `gh` is **not** signed in.
+3. `git push origin HEAD:main` (HTTPS push works; `gh` is **not** signed in).
 4. Wait for the Pages run and check the live site:
    ```sh
    H=$(git rev-parse HEAD); until R=$(curl -s "https://api.github.com/repos/birr1979/Home_game/actions/runs?per_page=1"); echo "$R" | grep -q "\"head_sha\": \"$H" && echo "$R" | grep -m1 '"status"' | grep -q completed; do sleep 8; done; echo "$R" | grep -m1 '"conclusion"'

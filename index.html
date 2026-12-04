@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Home Games</title>
-  <meta name="description" content="Our family's games in one place: Pocket Town, Dash Robot, and more ideas to come.">
+  <meta name="description" content="Our family's games in one place.">
   <meta name="theme-color" content="#7b5cff">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -22,7 +22,7 @@
   </header>
 
   <h1 class="logo">Home <span>Games</span></h1>
-  <p class="tagline">Pick a game!</p>
+  <p class="tagline">Who is playing?</p>
 
   <main class="tiles" id="games"></main>
 
@@ -31,24 +31,7 @@
     'use strict';
     renderCrumbs(document.getElementById('crumbs'), [{ icon: '🏠', label: 'Home' }]);
 
-    const games = document.getElementById('games');
-    for (const g of HOME_GAMES) {
-      const a = document.createElement('a');
-      a.className = 'tile';
-      a.href = g.href;
-      a.dataset.game = g.id;
-      a.style.setProperty('--tile', g.color);
-      a.innerHTML = '<span class="tile-art" aria-hidden="true"></span><span class="tile-title"></span><span class="tile-blurb"></span>';
-      a.querySelector('.tile-art').textContent = g.icon;
-      a.querySelector('.tile-title').textContent = g.title;
-      a.querySelector('.tile-blurb').textContent = g.blurb;
-      games.append(a);
-    }
-    const soon = document.createElement('div');
-    soon.className = 'tile soon';
-    soon.innerHTML = '<span class="tile-art" aria-hidden="true">✨</span><span class="tile-title">Next idea</span>'
-      + '<span class="tile-blurb">Your next game goes here</span>';
-    games.append(soon);
+    renderTiles(document.getElementById('games'), KIDS.map((k) => ({ ...k, title: k.name, href: `${k.id}/` })), 'kid');
 
     registerServiceWorker('sw.js', './');
   </script>

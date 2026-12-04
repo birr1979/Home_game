@@ -24,8 +24,15 @@ function startBot() {
     if (jq.state === 'ask' && !answering) {
       answering = true;
       const tryNext = () => {
-        const b = [...document.querySelectorAll('.jq-choice:not([disabled]):not(.wrong)')].find((x) => !x.classList.contains('right'));
-        if (jq.state !== 'ask' || document.querySelector('.jq-choice.right')) { answering = false; return; }
+        const box = document.querySelector('.jq-ask'), a = box && box.__ask;
+        if (jq.state !== 'ask') { answering = false; return; }
+        if (a && a.typed) {
+          for (const ch of a.answer) box.querySelector(`.ask-pad button[data-k="${ch}"]`).click();
+          box.querySelector('.ask-pad button[data-k="ok"]').click();
+          setTimeout(tryNext, 400);
+          return;
+        }
+        const b = a && [...box.querySelectorAll('.ask-c')].find((x) => x.dataset.c === a.answer && !x.disabled);
         if (b) b.click();
         setTimeout(tryNext, 150);
       };
@@ -67,11 +74,12 @@ function startBot() {
 
   // Hub to Star Quest
   await page.goto(BASE);
-  await page.click('[data-game="quest"]');
+  await page.click('[data-kid="maki"]');
+  await page.click('[data-app="quest"]');
   await page.waitForSelector('.quest-tile');
-  check('10 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 10);
-  check('Reading group comes right after Adventure', (await page.locator('.group-title').allTextContents()).join('|') === 'Adventure|Reading|Brain Gym|Calm & Focus');
-  check('breadcrumb Home › Star Quest', /Home.*Star Quest/.test(await page.textContent('#crumbs')));
+  check('11 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 11);
+  check('Reading group comes right after Adventure', (await page.locator('.group-title').allTextContents()).join('|') === 'Adventure|Reading|Brain Gym|Code|Calm & Focus');
+  check('breadcrumb Home › Star Quest', /Home.*Maki.*Star Quest/.test(await page.textContent('#crumbs')));
   check('grown-ups note says practice, not treatment', /not a treatment/.test(await page.textContent('.grown-ups')));
   await page.waitForTimeout(500);
   await shot(page, 'quest-menu');
@@ -114,7 +122,7 @@ function startBot() {
   // Leaving a game through the breadcrumb returns to the menu
   await page.click('#crumbs a[href="#"]');
   await page.waitForSelector('.quest-tile');
-  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 10);
+  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 11);
   const have = await stars(), badgeCount = await page.locator('.badges span:not(.none)').count();
   check('badges match the stars earned', have >= 5 ? badgeCount >= 1 : badgeCount === 0 && /more ⭐ for/.test(await page.textContent('.next')), `${have} stars, ${badgeCount} badges`);
 
@@ -128,7 +136,7 @@ function startBot() {
   await shot(page, 'quest-stopgo');
 
   // Memory Lights: copy the first pattern by watching which pad lights up
-  await page.goto(`${BASE}quest/#memory`);
+  await page.goto(`${BASE}maki/quest/#memory`);
   await page.click('.go-btn');
   check('Memory Lights: 4 pads', (await page.locator('.ml-pad').count()) === 4);
   const lit = await page.waitForFunction(() => { const p = document.querySelector('.ml-pad.lit'); return p && p.dataset.i; }, null, { timeout: 3000 });
@@ -140,7 +148,7 @@ function startBot() {
   await shot(page, 'quest-memory');
 
   // Find It: find the different one in all 10 rounds
-  await page.goto(`${BASE}quest/#findit`);
+  await page.goto(`${BASE}maki/quest/#findit`);
   await page.click('.go-btn');
   const findBefore = await stars();
   for (let r = 0; r < 10; r++) {
@@ -156,7 +164,7 @@ function startBot() {
   check('Find It: 10 rounds done with 3 stars', /0<\/b> wrong|0 wrong/.test(await page.textContent('.game-card .result')) && (await stars()) === findBefore + 3);
 
   // Calm Breath starts and the bubble grows
-  await page.goto(`${BASE}quest/#breathe`);
+  await page.goto(`${BASE}maki/quest/#breathe`);
   await page.click('.go-btn');
   await page.waitForTimeout(600);
   check('Calm Breath: bubble says breathe in', (await page.textContent('.br-word')) === 'Breathe in'
@@ -165,7 +173,7 @@ function startBot() {
   await shot(page, 'quest-breathe');
 
   // Focus Timer: 5 minutes, counts down, pauses
-  await page.goto(`${BASE}quest/#timer`);
+  await page.goto(`${BASE}maki/quest/#timer`);
   await page.fill('.ft-task', 'Reading');
   await page.click('.ft-min[data-m="5"]');
   check('Focus Timer: shows 5:00', (await page.textContent('.ft-time')) === '5:00');
@@ -181,7 +189,7 @@ function startBot() {
 
   // ---------- Reading ----------
   // Flash Words: read the flashed word, then pick it (play all 20 right)
-  await page.goto(`${BASE}quest/#flash`);
+  await page.goto(`${BASE}maki/quest/#flash`);
   await page.click('.go-btn');
   // Remember each flashed word the moment it appears (flashes get as short as 0.2 s)
   await page.evaluate(() => new MutationObserver(() => { const e = document.querySelector('.fw-word.show'); if (e) window.__flashed = e.textContent; })
@@ -202,7 +210,7 @@ function startBot() {
   check('Flash Words: 20 right gives 3 stars', /20<\/b> of 20|20 of 20/.test(await page.innerHTML('.game-card .result')) && (await stars()) === flashBefore + 3);
 
   // True or Silly: answer using the game's own sentence lists, check scoring and the 60 s clock
-  await page.goto(`${BASE}quest/#truesilly`);
+  await page.goto(`${BASE}maki/quest/#truesilly`);
   await page.click('.go-btn');
   for (let k = 0; k < 8; k++) {
     await page.waitForSelector('.ts-sentence.show');
@@ -215,7 +223,7 @@ function startBot() {
   await shot(page, 'quest-truesilly');
 
   // Fill the Gap: a wrong word is marked, the right word fills the gap; finish all 10
-  await page.goto(`${BASE}quest/#gap`);
+  await page.goto(`${BASE}maki/quest/#gap`);
   await page.click('.go-btn');
   const gapBefore = await stars();
   for (let k = 0; k < 10; k++) {
@@ -229,9 +237,33 @@ function startBot() {
   }
   await page.waitForSelector('.game-card .result');
   check('Fill the Gap: 10 first-try answers give 3 stars', (await stars()) === gapBefore + 3);
+  // No guessing: two wrong words swap in a new sentence
+  await page.click('.go-btn');
+  await page.waitForSelector('.rd-opt');
+  const s1 = await page.textContent('.gap-sentence');
+  const gapAns = await page.evaluate(() => { const t = document.querySelector('.gap-sentence').textContent; return Reading.GAPS.find((x) => t === x[0].replace('___', '______'))[1]; });
+  for (let k = 0; k < 2; k++) await page.click(`.rd-opt:not([disabled]):not(:text-is("${gapAns}")) >> nth=0`);
+  check('Fill the Gap: 2 wrong words say No guessing', /No guessing/.test(await page.textContent('.game-card .sg-msg')));
+  await page.waitForTimeout(2300);
+  check('…and show a new sentence', (await page.textContent('.gap-sentence')) !== s1 && (await page.textContent('.rd-round')) === 'Sentence 1 / 10');
+
+  // Robot Path (Code): level 1 solved with the fewest steps gives 3 stars
+  await page.goto(`${BASE}maki/quest/`);
+  await page.goto(`${BASE}maki/quest/#robot`);
+  await page.waitForSelector('.cd-level');
+  check('Robot Path: 8 levels', (await page.locator('.cd-level').count()) === 8);
+  await page.click('.cd-level[data-i="0"]');
+  const plan = await page.evaluate(() => Coder.par(Coder.ROBOT_LEVELS[0], 'robot'));
+  check('Robot Path: level 1 par is 4', plan === 4, String(plan));
+  const robotBefore = await stars();
+  for (let k = 0; k < 4; k++) await page.click('.cd-cmd[data-k="F"]');
+  await shot(page, 'quest-robot');
+  await page.click('.cd-run');
+  await page.waitForSelector('.cd-next:not([hidden])', { timeout: 15000 }).catch(() => {});
+  check('Robot Path: 4 steps forward reaches the star for 3 stars', (await stars()) === robotBefore + 3, await page.textContent('.cd-msg'));
 
   // Story Time: list, read, words-per-minute, 3 questions, saved best
-  await page.goto(`${BASE}quest/#story`);
+  await page.goto(`${BASE}maki/quest/#story`);
   check('Story Time: 12 stories to choose', (await page.locator('.story-pick').count()) === 12);
   await shot(page, 'quest-story-list');
   await page.click('.story-pick[data-story="bees"]');
@@ -262,14 +294,14 @@ function startBot() {
   const at2 = await page.evaluate(() => [...document.querySelectorAll('.story-text .w')].findIndex((w) => w.classList.contains('on')));
   check('Reading guide moves about 200 words a minute', at2 - at1 >= 3 && at2 - at1 <= 6, `${at1} → ${at2}`);
   await shot(page, 'quest-story-pacer');
-  await page.goto(`${BASE}quest/`);
-  await page.goto(`${BASE}quest/#story`);
+  await page.goto(`${BASE}maki/quest/`);
+  await page.goto(`${BASE}maki/quest/#story`);
   await page.click('.pace[data-pace="0"]');
   check('Story Time: best result shown on the list', /⭐⭐⭐ · \d+ words\/min/.test(await page.textContent('.story-pick[data-story="bees"]')));
 
   // Daily Mission: 3 games picked for today; doing all 3 gives +3 stars and starts a streak
   await page.evaluate(() => { localStorage.removeItem('quest-mission'); localStorage.removeItem('quest-streak'); });
-  await page.goto(`${BASE}quest/`);
+  await page.goto(`${BASE}maki/quest/`);
   await page.waitForSelector('.m-item');
   const ids = await page.$$eval('.m-item', (a) => a.map((x) => x.dataset.mission));
   const groups = await page.evaluate((list) => list.map((id) => window.__quest.GAMES.find((g) => g.id === id).group), ids);
@@ -277,12 +309,12 @@ function startBot() {
   await shot(page, 'quest-mission');
   const before = await stars();
   for (const id of ids) {
-    await page.goto(`${BASE}quest/#${id}`);
+    await page.goto(`${BASE}maki/quest/#${id}`);
     await page.evaluate(() => window.__quest.award(1, 'test'));
   }
   await page.waitForTimeout(2800);
   check('Mission: all 3 done gives +3 bonus stars', (await stars()) === before + 6);
-  await page.goto(`${BASE}quest/`);
+  await page.goto(`${BASE}maki/quest/`);
   check('Mission: shows complete and a 1-day streak', /Mission complete/.test(await page.textContent('.mission')) && /🔥 1 day in a row/.test(await page.textContent('.m-streak')));
   await ctx.close();
 
@@ -293,26 +325,26 @@ function startBot() {
     const p = await c.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     const wide = () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
-    await p.goto(`${BASE}quest/`);
+    await p.goto(`${BASE}maki/quest/`);
     await p.waitForTimeout(600);
     await shot(p, `${name}-quest-menu`);
     check(`${name}: menu has no sideways scroll`, !(await wide()));
-    await p.goto(`${BASE}quest/#stopgo`);
+    await p.goto(`${BASE}maki/quest/#stopgo`);
     await p.waitForTimeout(400);
     await shot(p, `${name}-quest-stopgo`);
     check(`${name}: Stop & Go has no sideways scroll`, !(await wide()));
-    await p.goto(`${BASE}quest/#story`);
+    await p.goto(`${BASE}maki/quest/#story`);
     await p.click('.story-pick[data-story="lighthouse"]');
     await p.waitForTimeout(400);
     await shot(p, `${name}-quest-story`);
     check(`${name}: Story Time has no sideways scroll`, !(await wide()));
-    await p.goto(`${BASE}quest/#truesilly`);
+    await p.goto(`${BASE}maki/quest/#truesilly`);
     await p.click('.go-btn');
     await p.waitForTimeout(400);
     await shot(p, `${name}-quest-truesilly`);
     const fit = await p.evaluate(() => [...document.querySelectorAll('.ts-btn')].every((b) => b.getBoundingClientRect().bottom <= innerHeight + 1));
     check(`${name}: True or Silly buttons fit on screen`, fit);
-    await p.goto(`${BASE}quest/#jump`);
+    await p.goto(`${BASE}maki/quest/#jump`);
     await p.waitForSelector('.jq-hero');
     await p.waitForTimeout(400);
     await shot(p, `${name}-quest-jump-menu`);

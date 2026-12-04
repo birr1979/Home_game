@@ -1,0 +1,50 @@
+/* The no-guessing question box (shared/ask.js). Light by default; .dark on dark panels. */
+.ask { display: grid; gap: 12px; justify-items: center; text-align: center; width: min(100%, 620px); margin: 0 auto; color: #2b2140; }
+.ask.dark { color: #fff; }
+.ask-q { margin: 0; font: 900 clamp(22px, 5vw, 36px)/1.25 system-ui, sans-serif; }
+.ask-read { width: min(100%, 360px); height: 8px; border-radius: 99px; background: rgba(123, 92, 255, .18); overflow: hidden; }
+.ask-read i { display: block; width: 0; height: 100%; background: #7b5cff; border-radius: 99px; }
+.ask-read.ready { visibility: hidden; }
+.ask-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ask-c {
+  min-width: 140px; min-height: 62px; padding: 8px 18px; border: 3px solid #e3dcf5; border-radius: 20px; background: #fff;
+  color: #2b2140; font: 900 clamp(18px, 4.4vw, 24px)/1.15 system-ui, sans-serif; cursor: pointer; box-shadow: 0 5px 0 rgba(0, 0, 0, .18);
+  transition: opacity .2s;
+}
+.ask-c:disabled { opacity: .45; cursor: default; }
+.ask-c.right { opacity: 1; background: #b6f2c4; border-color: #39c167; animation: ask-pop .3s; }
+.ask-c.wrong { background: #ffd9de; border-color: #ff8fa3; animation: ask-shake .3s; }
+.ask-typed {
+  display: flex; align-items: center; justify-content: center; min-width: 200px; min-height: 64px; padding: 0 18px; border-radius: 18px;
+  background: #fff; border: 3px solid #cfc4ef; color: #2b2140; font: 900 40px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.ask-typed.right { background: #b6f2c4; border-color: #39c167; }
+.ask-typed.wrong { background: #ffd9de; border-color: #ff8fa3; animation: ask-shake .3s; }
+.ask-caret { width: 3px; height: 38px; margin-left: 4px; background: #7b5cff; animation: ask-blink 1s steps(2) infinite; }
+.ask-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; }
+.ask-pad button {
+  height: 58px; border: 0; border-radius: 16px; background: #f1ecff; color: #2b2140; font: 900 26px/1 system-ui, sans-serif;
+  cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, .15); touch-action: manipulation;
+}
+.ask-pad button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .15); }
+.ask-pad .ok { background: #39c167; color: #fff; }
+.ask-fb { min-height: 1.4em; margin: 0; font-weight: 800; font-size: 18px; }
+.ask.dark .ask-fb { color: #ffe7a3; }
+.ask.swap .ask-fb { color: #d9480f; font-size: 20px; }
+.ask.dark.swap .ask-fb { color: #ffb38a; }
+@keyframes ask-pop { from { transform: scale(.6); } }
+@keyframes ask-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes ask-blink { 50% { opacity: 0; } }
+@media (max-height: 500px) {
+  .ask { gap: 6px; }
+  .ask-q { font-size: clamp(18px, 3vw, 24px); }
+  /* Typed answers: question on the left, number pad on the right. */
+  .ask:has(.ask-pad) { grid-template-columns: 1fr auto; grid-template-areas: 'q pad' 'typed pad' 'fb pad'; align-items: center; width: min(100%, 760px); }
+  .ask:has(.ask-pad) .ask-q { grid-area: q; }
+  .ask:has(.ask-pad) .ask-typed { grid-area: typed; }
+  .ask:has(.ask-pad) .ask-pad { grid-area: pad; grid-template-columns: repeat(3, 56px); }
+  .ask:has(.ask-pad) .ask-fb { grid-area: fb; }
+  .ask-pad { grid-template-columns: repeat(6, 56px); }
+  .ask-pad button { height: 46px; font-size: 22px; }
+  .ask-typed { min-height: 50px; font-size: 32px; }
+}

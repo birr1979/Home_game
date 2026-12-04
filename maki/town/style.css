@@ -410,3 +410,25 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .deco.cloud, .furn .rays, .intro-friends .art, .play { animation: none; }
 }
+
+/* ---------- Room locks ---------- */
+.dot.locked { position: relative; opacity: .6; }
+.dot.locked::after { content: "🔒"; position: absolute; right: -4px; bottom: -4px; font-size: 14px; }
+.room-lock {
+  position: absolute; inset: 0; z-index: 3000; display: grid; place-content: center; justify-items: center; gap: 14px;
+  border: 0; background: rgba(43, 33, 64, .72); color: #fff; cursor: pointer; font: 900 120px/1 system-ui, sans-serif;
+}
+.room-lock[hidden] { display: none; }
+.room-lock span { padding: 14px 24px; border-radius: 26px; background: rgba(0, 0, 0, .35); font-size: 34px; line-height: 1.25; text-align: center; }
+.lockbox { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 12px; background: rgba(20, 14, 40, .6); overflow: auto; }
+.lockbox[hidden] { display: none; }
+.lock-card { width: min(100%, 640px); padding: 18px; border-radius: 28px; background: #fff; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .4); }
+.lock-title { margin: 0 0 4px; font: 900 28px/1.2 system-ui, sans-serif; color: #2b2140; }
+.lock-sub { margin: 0 0 12px; font-weight: 700; color: #6b5f8a; }
+.lock-close { margin-top: 12px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: #ece6ff; color: #2b2140; font: 800 18px system-ui, sans-serif; cursor: pointer; }
+@media (max-height: 500px) {
+  .lock-card { padding: 10px 14px; }
+  .lock-title { font-size: 22px; }
+  .lock-sub { font-size: 14px; margin-bottom: 6px; }
+  .lock-close { margin-top: 6px; min-height: 40px; }
+}

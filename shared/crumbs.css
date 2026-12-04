@@ -20,3 +20,7 @@ a.crumb:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
   .crumb:not([aria-current="page"]) .crumb-label { display: none; }
   .crumb { padding: 0 12px; }
 }
+@media (max-height: 500px) {
+  /* Phones turned sideways: keep the trail short so the game fits. */
+  .crumb:not([aria-current="page"]) .crumb-label { display: none; }
+}

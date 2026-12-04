@@ -1,23 +1,37 @@
 # Home Games
 
-Our family's games in one installable, offline-ready web app (PWA). The **Home** screen lists every
-game, and a breadcrumb bar at the top of each page (🏠 Home › 🤖 Dash Robot › 🔤 Sight Words) shows
-where you are and takes you back with one tap.
+Our family's games in one installable, offline-ready web app (PWA). The **Home** screen asks
+"Who is playing?" and shows one tile per kid; each kid's page lists their apps. A breadcrumb bar at the
+top of each page (🏠 Home › 👶 Amen › 🤖 Dash Robot › 🔤 Sight Words) shows where you are and takes you
+back with one tap.
 
-| Game | Folder | What it is |
-| --- | --- | --- |
-| Baby Learn | `baby/` | Big flash cards for babies, a tap party and lullabies |
-| Star Quest | `quest/` | Big-kid games: a jump-and-answer adventure, brain games, calm breathing and a focus timer |
-| Pocket Town | `town/` | A pretend-play sandbox (below) |
-| Dash Robot | `dash/` | Make a Wonder Workshop Dash robot dance, sing along and teach sight words |
+| Kid | App | Folder | What it is |
+| --- | --- | --- | --- |
+| 👶 Amen | Baby Learn | `amen/baby/` | Big flash cards for babies, a tap party and lullabies |
+| 👶 Amen | Dash Robot | `amen/dash/` | Make a Wonder Workshop Dash robot dance, sing along and teach sight words |
+| 🌟 Maki | Star Quest | `maki/quest/` | A jump-and-answer adventure, reading games, brain games, coding and calm |
+| 🌟 Maki | Pocket Town | `maki/town/` | A pretend-play sandbox; rooms open with a question |
+| ⚽ Nati | Football Club | `nati/football/` | Penalty shootout, football quiz, manager maths, keeper reflexes |
+| ⚽ Nati | Tech Lab | `nati/tech/` | Code the Striker, binary numbers, secret codes, tech quiz |
 
-### Add a new game
+Old links (`baby/`, `dash/`, `quest/`, `town/`) redirect to the new folders.
 
-1. Make a folder with its own `index.html` (copy `dash/index.html` for the header, breadcrumbs and styles).
-2. Add it to `HOME_GAMES` in `shared/home.js`, and call `renderCrumbs(...)` on its page.
+### No guessing
+
+Every question in the app follows the same rules (`shared/ask.js`):
+
+- Number answers are **typed** on a number pad, so there is nothing to tap through.
+- Choice answers stay **locked for a moment** (longer for longer questions) so the question gets read first.
+- **Two wrong answers** show "🙅 No guessing!" and swap in a **new question**, which earns no first-try credit.
+- Stars count answers that were **right the first time**.
+
+### Add a new app
+
+1. Make a folder inside the kid's folder with its own `index.html` (copy `amen/dash/index.html` for the header, breadcrumbs and styles, or `nati/tech/` for an Arena app).
+2. Add it to the kid's `apps` in `KIDS` in `shared/home.js`, and call `renderCrumbs(...)` on its page.
 3. Add its files to `ASSETS` in `sw.js` and bump `CACHE`.
 
-## Baby Learn
+## Baby Learn (Amen)
 
 Made for a baby on a grown-up's lap. The launch screen has 15 big tiles: Animals, Colours, Numbers, ABC,
 Shapes, Food, Vehicles, My Body, First Words, Nature, Robots & AI, **Look & See** (black, white and red
@@ -30,16 +44,16 @@ and **Surprise!** (a mix of everything).
 - To leave, **hold** the ⬅ button for a second, so little hands can't exit by accident.
 - Where the device allows it, cards go full screen and the screen stays awake.
 
-Content is in `baby/cards.js`.
+Content is in `amen/baby/cards.js`.
 
-## Star Quest
+## Star Quest (Maki)
 
 For big kids (about 8 to 10). Every game is short and gives stars straight away; stars earn badges
 (🥉 5, 🥈 15, 🥇 30, 🏆 60, 👑 100).
 
 - **Jump Quest** (Adventure): an original side-scroller with two sister heroes, Ruby and Jade. Run, jump,
   collect gems and bounce on springs through 5 worlds. Locked gates ask a question: adding and taking away,
-  times tables, spelling, science and world facts, and (Library Land) word meanings and sound-alike words. Arrow keys / WASD / Space, or the on-screen buttons.
+  times tables (typed), spelling, science and world facts, and (Library Land) word meanings and sound-alike words. Arrow keys / WASD / Space, or the on-screen buttons.
 - **Reading** (about grade 4, read fast *and* understand): **Flash Words** (a word flashes, pick it from
   look-alikes; the flash gets faster), **True or Silly?** (60 seconds of quick sentence decisions),
   **Fill the Gap** (choose the word that fits) and **Story Time** (12 short stories: words per minute, then
@@ -49,13 +63,31 @@ For big kids (about 8 to 10). Every game is short and gives stars straight away;
   stars and grow a 🔥 streak of days in a row.
 - **Brain Gym**: **Stop & Go** (tap the stars, freeze for stop signs: self-control), **Memory Lights**
   (copy a growing pattern: working memory), **Find It** (spot the different picture: focused looking).
+- **Code**: **Robot Path**, 8 levels: plan a list of moves (⬆️ ↩️ ↪️ and ×2 / ×3 repeat blocks) that gets the robot to the star. Fewest steps = 3 stars.
 - **Calm & Focus**: **Calm Breath** (one minute of box breathing with a bubble) and **Focus Timer**
   (5 to 25 minute homework sprints, each followed by a movement break).
 
 These are practice games, not a treatment for attention difficulties. Levels and questions are in
-`quest/jump.js`, reading games and their content in `quest/reading.js`, everything else in `quest/quest.js`.
+`maki/quest/jump.js`, reading games and their content in `maki/quest/reading.js`, everything else in `maki/quest/quest.js`.
+Shared questions are in `shared/questions.js` and the coding puzzles in `shared/coder.js`.
 
-## Dash Robot
+## Football Club and Tech Lab (Nati)
+
+For an older kid who loves football and technology. Stars and badges (🥉 Rookie to 👑 Legend) are shared by both apps.
+
+- **Penalty Shootout**: answer a question first (right first time = slow-motion aim), tap twice to aim, then
+  go in goal and pick a side before they shoot. 5 kicks each, then sudden death.
+- **Football Brain**: rules, World Cup, players, clubs and positions (only facts that don't go out of date).
+- **Manager Maths**: typed answers about tickets, wages, goals per game and league points.
+- **Keeper Reflex**: 30 shots; save the real ones, ignore the red fakes (speed + self-control).
+- **Code the Striker**: 9 levels of dribbling past defenders with a program, loops included.
+- **Binary Bits**: build numbers from bit cards, then read binary numbers.
+- **Secret Codes**: crack Caesar-cipher messages (with a decoder strip).
+- **Tech Quiz**: computers, the internet, AI and staying safe online.
+
+Content is in `nati/natibank.js`; the apps are `nati/football/football.js` and `nati/tech/tech.js` on top of `shared/arena.js`.
+
+## Dash Robot (Amen)
 
 Connects to Dash over **Web Bluetooth**, which works in **Chrome or Edge on a computer or Android**
 (not on iPhone or iPad). Press Dash's button to wake it, close the Wonder app, then tap **Connect Dash**.
@@ -69,7 +101,7 @@ Connects to Dash over **Web Bluetooth**, which works in **Chrome or Edge on a co
 The bright white eye light always stays off. Every travelling move returns to where it started
 (within about half a metre). Without a robot, everything except Dash's own sounds still plays,
 and the little Dash in the bottom bar copies the lights and head.
-The content in `dash/data.js` is generated from the Python Dash project (`D:\DASH ROBOT`).
+The content in `amen/dash/data.js` is generated from the Python Dash project (`D:\DASH ROBOT`).
 
 ## Pocket Town
 
@@ -89,19 +121,30 @@ The game opens on a title screen. Tap **Play** to start, or **How to play** for 
 
 The town is saved automatically on the device. ↺ starts it over.
 
+**Room locks:** each day only the bedroom is open. To go into the next room, answer a question
+(typed maths or a word question, with the no-guessing rules). Rooms open one at a time, in order, and
+lock again the next day.
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Home screen: the list of games |
-| `shared/home.js` | The games list (`HOME_GAMES`), breadcrumbs (`renderCrumbs`) and service worker set-up |
-| `shared/app.css`, `shared/crumbs.css` | Look of the Home and Dash pages; the breadcrumb bar (used by every page) |
-| `town/index.html`, `town/style.css`, `town/game.js` | Pocket Town: page, rooms and UI, and all its art, physics, sound and saving |
-| `dash/index.html`, `dash/dash.css`, `dash/dash.js` | Dash Robot: page, styles, and Bluetooth, moves, songs, speech and sections |
-| `dash/data.js` | Dash content: dances, sight words and sound names |
+| `index.html` | Home screen: one tile per kid |
+| `amen/`, `maki/`, `nati/` `index.html` | Each kid's page: their apps |
+| `shared/home.js` | The kids and their apps (`KIDS`), tiles, breadcrumbs (`renderCrumbs`) and service worker set-up |
+| `shared/app.css`, `shared/crumbs.css` | Look of the Home, kid and Dash pages; the breadcrumb bar (used by every page) |
+| `shared/ask.js`, `shared/ask.css` | The no-guessing question box used by every app |
+| `shared/questions.js` | Shared question bank (word meanings, typed maths) for Maki's apps |
+| `shared/coder.js`, `shared/coder.css` | Coding puzzles: Robot Path (Maki) and Code the Striker (Nati) |
+| `shared/arena.js`, `shared/arena.css` | App frame for Nati's apps: menu, stars, badges, routes and quiz rounds |
+| `maki/town/index.html`, `maki/town/style.css`, `maki/town/game.js` | Pocket Town: page, rooms and UI, and all its art, physics, sound, room locks and saving |
+| `amen/dash/index.html`, `amen/dash/dash.css`, `amen/dash/dash.js` | Dash Robot: page, styles, and Bluetooth, moves, songs, speech and sections |
+| `amen/dash/data.js` | Dash content: dances, sight words and sound names |
 | `shared/musicbox.js` | Kids' songs and the music box that plays them (Dash and Baby Learn) |
-| `baby/index.html`, `baby/baby.css`, `baby/baby.js`, `baby/cards.js` | Baby Learn: page, styles, logic and card content |
-| `quest/index.html`, `quest/quest.css`, `quest/quest.js`, `quest/jump.js`, `quest/reading.js` | Star Quest: page, styles, menu and mini-games, the Jump Quest platformer, and the reading games |
+| `amen/baby/index.html`, `amen/baby/baby.css`, `amen/baby/baby.js`, `amen/baby/cards.js` | Baby Learn: page, styles, logic and card content |
+| `maki/quest/index.html`, `maki/quest/quest.css`, `maki/quest/quest.js`, `maki/quest/jump.js`, `maki/quest/reading.js` | Star Quest: page, styles, menu and mini-games, the Jump Quest platformer, and the reading games |
+| `nati/natibank.js`, `nati/nati.css`, `nati/football/`, `nati/tech/` | Nati's question bank, styles, Football Club and Tech Lab |
+| `baby/`, `dash/`, `quest/`, `town/` | Redirects from the old addresses |
 | `sw.js` | Service worker that makes every game work offline |
 | `manifest.webmanifest`, `icons/` | Lets the app be installed to the home screen |
 | `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |
@@ -122,10 +165,10 @@ python -m http.server 8000
 
 1. Push to the `main` branch.
 2. On GitHub, open **Settings → Pages** and set **Source** to **GitHub Actions** (one-time setup).
-3. The app is published at `https://<user>.github.io/Home_game/` (Pocket Town at `.../town/`, Dash at `.../dash/`).
+3. The app is published at `https://<user>.github.io/Home_game/` (Pocket Town at `.../maki/town/`, Dash at `.../amen/dash/`).
 
 On a phone or tablet, open that address and choose **Add to Home Screen** (Safari) or **Install** (Chrome or Edge).
 
 ## Releasing an update
 
-Change `CACHE` in `sw.js` (for example `pocket-town-v2`) whenever you change any file, and list new files in `ASSETS`. Otherwise players who installed the app may keep seeing the old version.
+Change `CACHE` in `sw.js` (for example `home-games-v22`) whenever you change any file, and list new files in `ASSETS`. Otherwise players who installed the app may keep seeing the old version.

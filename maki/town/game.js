@@ -690,7 +690,7 @@
       const r = document.createElement('div');
       r.className = `room room-${i}`;
       r.style.left = i * 1000 + 'px';
-      r.innerHTML = '<div class="floor"></div>';
+      r.innerHTML = i ? `<div class="floor"></div><button class="room-lock" data-room="${i}" hidden><b>🔒</b><span></span></button>` : '<div class="floor"></div>';
       world.appendChild(r);
     }
     for (const f of FURN) {
@@ -1059,11 +1059,56 @@
     if (f.action) ACTIONS[f.action](f);
   }
 
+  /* ================= Room locks: answer a question to open the next room (resets every day) ================= */
+  const LOCK_KEY = 'pocket-town-locks';
+  const ROOM_NAMES = ['Bedroom', 'Kitchen', 'Garden', 'Bathroom', 'Market', 'School'];
+  const dayStr = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const locks = (() => {
+    let l = null;
+    try { l = JSON.parse(localStorage.getItem(LOCK_KEY)); } catch (_) { /* ignore */ }
+    return l && l.date === dayStr() ? l : { date: dayStr(), upTo: 0 };
+  })();
+  function showLocks() {
+    document.querySelectorAll('.dot').forEach((d) => d.classList.toggle('locked', +d.dataset.room > locks.upTo));
+    document.querySelectorAll('.room-lock').forEach((el) => {
+      const i = +el.dataset.room;
+      el.hidden = i <= locks.upTo;
+      el.querySelector('span').innerHTML = i === locks.upTo + 1 ? `Answer a question<br>to open the ${ROOM_NAMES[i]}` : `Open the ${ROOM_NAMES[locks.upTo + 1]} first`;
+    });
+  }
+  let lockAsk = null;
+  function askToOpen(i) {
+    if (i >= rooms.length || lockAsk) return;
+    const box = $('#lockbox');
+    box.querySelector('.lock-title').textContent = `🔒 The ${ROOM_NAMES[i]} is locked`;
+    box.hidden = false;
+    sfx.click();
+    lockAsk = Ask.mount(box.querySelector('.lock-ask'), {
+      next: QBank.maki,
+      sfx: (n) => (n === 'right' ? sfx.sparkle() : n === 'wrong' ? sfx.meow() : sfx.click()),
+      onRight() {
+        closeLock();
+        locks.upTo = Math.max(locks.upTo, i);
+        try { localStorage.setItem(LOCK_KEY, JSON.stringify(locks)); } catch (_) { /* ignore */ }
+        showLocks();
+        sfx.ding();
+        goRoom(i);
+      },
+    });
+  }
+  function closeLock() {
+    if (lockAsk) lockAsk.destroy();
+    lockAsk = null;
+    $('#lockbox').hidden = true;
+  }
+
   /* ================= Camera ================= */
   const viewW = () => innerWidth / scale;
   function clampCam() {
     const max = W - viewW();
-    camX = max < 0 ? max / 2 : clamp(camX, 0, max);
+    // Locked rooms: the camera stops at the last open room.
+    const lim = Math.max(0, Math.min(max, (locks.upTo + 1) * 1000 - viewW()));
+    camX = max < 0 ? max / 2 : clamp(camX, 0, lim);
   }
   function applyCam() {
     world.style.transform = `translate(${(-camX * scale).toFixed(1)}px,${offY.toFixed(1)}px) scale(${scale})`;
@@ -1071,6 +1116,7 @@
   const currentRoom = () => clamp(Math.round((camX + viewW() / 2 - 500) / 1000), 0, rooms.length - 1);
   function goRoom(i) {
     i = clamp(i, 0, rooms.length - 1);
+    if (i > locks.upTo) { askToOpen(locks.upTo + 1); return; }
     camTarget = i * 1000 + 500 - viewW() / 2;
     audio();
     sfx.click();
@@ -1484,6 +1530,13 @@
   applyRooms();
   showAllStock();
   showMoney();
+  showLocks();
+  document.querySelectorAll('.room-lock').forEach((b) => {
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', () => askToOpen(locks.upTo + 1));
+  });
+  $('#lockClose').addEventListener('click', closeLock);
+  window.__town = { locks, askToOpen, currentRoom }; // for tests
   // Being in the school earns $1 every second (only while playing and the school is on screen).
   setInterval(() => {
     if (!started || document.hidden || !howto.hidden || currentRoom() !== 5 || money >= MONEY_MAX) return;
@@ -1500,7 +1553,7 @@
   requestAnimationFrame(tick);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+    addEventListener('load', () => navigator.serviceWorker.register('../../sw.js', { scope: '../../' }).catch(() => {}));
     // When an update takes over, reload once so the new version runs straight away.
     let hadController = !!navigator.serviceWorker.controller, reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {

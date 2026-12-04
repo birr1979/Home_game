@@ -66,7 +66,7 @@
 
   const LOGO_COLORS = ['#ff4d8d', '#ff9f1c', '#ffd60a', '#2fb84f', '#2f9bff', '#8b45e6'];
   function buildMenu() {
-    renderCrumbs($('#menuCrumbs'), [{ icon: '🏠', label: 'Home', href: '../' }, { icon: '👶', label: 'Baby Learn' }]);
+    renderCrumbs($('#menuCrumbs'), [{ icon: '🏠', label: 'Home', href: '../../' }, { icon: '👶', label: 'Amen', href: '../' }, { icon: '🧸', label: 'Baby Learn' }]);
     const logo = $('#logo');
     [...'Baby Learn'].forEach((ch, i) => {
       const s = document.createElement('span');
@@ -141,7 +141,7 @@
     songsEl.hidden = true;
     setAuto(false);
     autoBtn.hidden = cat.kind === 'songs';
-    renderCrumbs($('#stageCrumbs'), [{ icon: '🏠', label: 'Home' }, { icon: '👶', label: 'Baby Learn' }, { icon: cat.icon, label: cat.title }]);
+    renderCrumbs($('#stageCrumbs'), [{ icon: '🏠', label: 'Home' }, { icon: '👶', label: 'Amen' }, { icon: '🧸', label: 'Baby Learn' }, { icon: cat.icon, label: cat.title }]);
     document.title = `${cat.title} · Baby Learn`;
     stayAwake(true);
 
@@ -379,5 +379,5 @@
   route();
 
   window.__baby = { state, CATEGORIES };
-  registerServiceWorker('../sw.js', '../');
+  registerServiceWorker('../../sw.js', '../../');
 })();
