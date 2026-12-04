@@ -59,6 +59,10 @@ For big kids (about 8 to 10). Every game is short and gives stars straight away;
   **Fill the Gap** (choose the word that fits), **Spelling Bee** (hear a word and a sentence, then type it on a letter keyboard) and **Story Time** (12 short stories: words per minute, then
   3 questions without looking back; tap a word to hear it; "done" unlocks only after real reading time;
   an optional **reading guide** lights up each word at 100 to 200 words a minute).
+- **Maths**: **Times Tables** (tables 2 to 12). Each table has 3 steps: 👀 **Learn** (dot pictures, skip counting
+  and a trick for that table), ✏️ **Practise** (fill the ladder 1 to 10 in order) and 🏆 **Challenge** (10 mixed facts,
+  typed, including turn-around and missing-number facts). 10 of 10 first time masters a table. A tappable
+  **Times Grid** shows each fact as a rectangle and turns gold for mastered tables. 🎲 Mix tests tables 2 to 10.
 - **Today's Mission**: 3 games a day (a reading game, a Brain Gym game and one more). All 3 give +3 bonus
   stars and grow a 🔥 streak of days in a row.
 - **Brain Gym**: **Stop & Go** (tap the stars, freeze for stop signs: self-control), **Memory Lights**
@@ -68,13 +72,15 @@ For big kids (about 8 to 10). Every game is short and gives stars straight away;
   (5 to 25 minute homework sprints, each followed by a movement break).
 
 These are practice games, not a treatment for attention difficulties. Levels and questions are in
-`maki/quest/jump.js`, reading games and their content in `maki/quest/reading.js`, everything else in `maki/quest/quest.js`.
+`maki/quest/jump.js`, reading games and their content in `maki/quest/reading.js`, Times Tables in `maki/quest/maths.js`, everything else in `maki/quest/quest.js`.
 Shared questions are in `shared/questions.js` and the coding puzzles in `shared/coder.js`.
 
 ## Football Club and Tech Lab (Nati)
 
 For an older kid who loves football and technology. Stars and badges (🥉 Rookie to 👑 Legend) are shared by both apps.
 
+- **World Cup**: pick one of 20 countries, play a group of 4 (3 matches, live table, top 2 go through),
+  then the quarter-final, semi-final and final. Same rules as Cup Run.
 - **Cup Run**: pick a crest and win 4 knockout matches (Round of 16 to the Final). Every chance is a question:
   right first time = goal, right after a miss = saved, two wrong = the rivals counter-attack. Draws go to penalties. Trophies are kept in a cabinet.
 - **Penalty Shootout**: answer a question first (right first time = slow-motion aim), tap twice to aim, then
@@ -83,6 +89,8 @@ For an older kid who loves football and technology. Stars and badges (🥉 Rooki
 - **Manager Maths**: typed answers about tickets, wages, goals per game and league points.
 - **Keeper Reflex**: 30 shots; save the real ones, ignore the red fakes (speed + self-control).
 - **Code the Striker**: 9 levels of dribbling past defenders with a program, loops included.
+- **Typing Trainer**: touch typing in 5 lessons (home row, top row, bottom row, football lines, coder lines).
+  Colour-coded fingers, the next key glows, wrong keys don't move on. Words per minute and accuracy; 2 ⭐ unlocks the next lesson.
 - **Logic Gates**: AND / OR / NOT circuits. Set the switches so the bulb lights, then Test; two failed tests bring a new circuit.
 - **Binary Bits**: build numbers from bit cards, then read binary numbers.
 - **Secret Codes**: crack Caesar-cipher messages (with a decoder strip).

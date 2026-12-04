@@ -4,6 +4,7 @@
 // base-url defaults to the live site and must end in "/". Screenshots are only saved when a folder is given.
 // Exits with code 1 if any check fails or a page throws an error.
 const { chromium, devices } = require('playwright');
+const { answer, wrong, info } = require('./ask-helper.cjs');
 const BASE = process.argv[2] || 'https://birr1979.github.io/Home_game/';
 const OUT = process.argv[3];
 
@@ -77,8 +78,8 @@ function startBot() {
   await page.click('[data-kid="maki"]');
   await page.click('[data-app="quest"]');
   await page.waitForSelector('.quest-tile');
-  check('12 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 12);
-  check('Reading group comes right after Adventure', (await page.locator('.group-title').allTextContents()).join('|') === 'Adventure|Reading|Brain Gym|Code|Calm & Focus');
+  check('13 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 13);
+  check('Groups: Adventure, Reading, Maths, then the rest', (await page.locator('.group-title').allTextContents()).join('|') === 'Adventure|Reading|Maths|Brain Gym|Code|Calm & Focus');
   check('breadcrumb Home › Star Quest', /Home.*Maki.*Star Quest/.test(await page.textContent('#crumbs')));
   check('grown-ups note says practice, not treatment', /not a treatment/.test(await page.textContent('.grown-ups')));
   await page.waitForTimeout(500);
@@ -122,7 +123,7 @@ function startBot() {
   // Leaving a game through the breadcrumb returns to the menu
   await page.click('#crumbs a[href="#"]');
   await page.waitForSelector('.quest-tile');
-  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 12);
+  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 13);
   const have = await stars(), badgeCount = await page.locator('.badges span:not(.none)').count();
   check('badges match the stars earned', have >= 5 ? badgeCount >= 1 : badgeCount === 0 && /more ⭐ for/.test(await page.textContent('.next')), `${have} stars, ${badgeCount} badges`);
 
@@ -323,6 +324,47 @@ function startBot() {
   await page.waitForSelector('.game-card .result');
   check('Spelling Bee: 9 of 10 first time (one was swapped)', /9\s*of 10/.test(await page.textContent('.game-card .result')));
 
+  // Times Tables: Learn (dots + skip counting) → Practise (ladder, no guessing) → Challenge (mastery saved)
+  await page.goto(`${BASE}maki/quest/`);
+  await page.goto(`${BASE}maki/quest/#times`);
+  check('Times Tables: tables 2–12 plus Mix', (await page.locator('.mt-table').count()) === 12);
+  await page.click('.mt-griddoc summary');
+  await page.click('.mt-cell[data-a="6"][data-b="7"]');
+  check('Times Grid: tapping 6×7 shows 42 and lights a 6 by 7 area', /6 × 7 = 42/.test(await page.textContent('.mt-gridsay')) && (await page.locator('.mt-cell.area').count()) === 42);
+  await shot(page, 'quest-times-home');
+  await page.click('.mt-table[data-n="7"]');
+  check('Times Tables: the 7 table has a trick', /5, 6, 7, 8/.test(await page.textContent('.mt-tip')));
+  await page.click('.mt-steps button[data-s="learn"]');
+  for (let k = 1; k < 6; k++) await page.click('.mt-next');
+  check('Learn: 7 × 6 = 42 with 6 rows of 7 dots', /7 × 6 = 42/.test(await page.textContent('.mt-eq')) && (await page.locator('.mt-row').count()) === 6 && (await page.locator('.mt-row:first-child i').count()) === 7);
+  check('Learn: skip counting 7 … 42', (await page.textContent('.mt-skip')).startsWith('7142128354'));
+  await shot(page, 'quest-times-learn');
+  for (let k = 6; k < 10; k++) await page.click('.mt-next');
+  await page.click('.mt-next'); // "Now practise"
+  for (let k = 0; k < 10; k++) {
+    if (k === 2) {
+      const a = await wrong(page, '.mt-ask'); await page.waitForTimeout(150); await wrong(page, '.mt-ask');
+      check('Practise: 2 wrong answers say No guessing', /No guessing/.test(await page.textContent('.mt-ask .ask-fb')));
+      await page.waitForFunction((q) => { const x = document.querySelector('.mt-ask.ask'); return x && x.__ask && x.querySelector('.ask-q').textContent !== q; }, a.q, { timeout: 5000 });
+      check('…and jump to a different fact', (await info(page, '.mt-ask')).q !== a.q);
+    }
+    await answer(page, '.mt-ask');
+    await page.waitForFunction((n) => document.querySelectorAll('.mt-ladder li.done').length === n, k + 1);
+  }
+  await page.waitForSelector('.mt-ask .result');
+  check('Practise: ladder full, 9 of 10 first time', /Ladder full! 9 of 10/.test(await page.textContent('.mt-ask .result')));
+  await page.click('.mt-ask .go-btn');
+  for (let k = 0; k < 10; k++) {
+    await page.waitForFunction((n) => (document.querySelector('.mt-count') || {}).textContent === `Fact ${n} / 10`, k + 1);
+    await answer(page, '.mt-ask');
+  }
+  await page.waitForSelector('.mt-master');
+  check('Challenge: 10 of 10 masters the 7 table', (await page.evaluate(() => localStorage.getItem('quest-times-7'))) === '3');
+  await shot(page, 'quest-times-mastered');
+  await page.click('.mt-back');
+  await page.click('.mt-back');
+  check('Times Tables: mastered table shows 3 stars', /⭐⭐⭐/.test(await page.textContent('.mt-table[data-n="7"]')));
+
   // Daily Mission: 3 games picked for today; doing all 3 gives +3 stars and starts a streak
   await page.evaluate(() => { localStorage.removeItem('quest-mission'); localStorage.removeItem('quest-streak'); });
   await page.goto(`${BASE}maki/quest/`);
@@ -368,6 +410,20 @@ function startBot() {
     await shot(p, `${name}-quest-truesilly`);
     const fit = await p.evaluate(() => [...document.querySelectorAll('.ts-btn')].every((b) => b.getBoundingClientRect().bottom <= innerHeight + 1));
     check(`${name}: True or Silly buttons fit on screen`, fit);
+    await p.goto(`${BASE}maki/quest/#spell`);
+    await p.click('.go-btn');
+    await p.waitForTimeout(400);
+    const kb = await p.evaluate(() => { const card = document.querySelector('.game-card').getBoundingClientRect(); return [...document.querySelectorAll('.sb-keys button')].every((b) => b.getBoundingClientRect().right <= card.right + 1); });
+    check(`${name}: Spelling Bee keyboard stays inside the card`, kb && !(await wide()));
+    await shot(p, `${name}-quest-spell`);
+    for (const [url, act, label] of [['#times', null, 'Times Tables'], ['#times', '.mt-table[data-n="8"]', 'Times table page'], ['#times', 'learn', 'Times Learn']]) {
+      await p.goto(`${BASE}maki/quest/`);
+      await p.goto(`${BASE}maki/quest/${url}`);
+      if (act === 'learn') { await p.click('.mt-table[data-n="12"]'); await p.click('.mt-steps button[data-s="learn"]'); for (let k = 0; k < 9; k++) await p.click('.mt-next'); } else if (act) await p.click(act);
+      await p.waitForTimeout(300);
+      check(`${name}: ${label} has no sideways scroll`, !(await wide()));
+      await shot(p, `${name}-quest-${label.replace(/\W+/g, '-').toLowerCase()}`);
+    }
     await p.goto(`${BASE}maki/quest/#jump`);
     await p.waitForSelector('.jq-hero');
     await p.waitForTimeout(400);

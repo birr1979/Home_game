@@ -1,5 +1,5 @@
 // Offline support. Bump CACHE whenever you change any file.
-const CACHE = 'home-games-v22';
+const CACHE = 'home-games-v23';
 const ASSETS = [
   './',
   './index.html',
@@ -38,6 +38,7 @@ const ASSETS = [
   './maki/quest/quest.js',
   './maki/quest/jump.js',
   './maki/quest/reading.js',
+  './maki/quest/maths.js',
   './maki/town/',
   './maki/town/index.html',
   './maki/town/style.css',

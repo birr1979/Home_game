@@ -1,4 +1,4 @@
-// Tech Lab (Nati): Code the Striker, Logic Gates, Binary Bits, Secret Codes, Tech Quiz.
+// Tech Lab (Nati): Code the Striker, Typing Trainer, Logic Gates, Binary Bits, Secret Codes, Tech Quiz.
 'use strict';
 
 Arena.start({
@@ -255,9 +255,123 @@ Arena.start({
       return () => timers.forEach(clearTimeout);
     }
 
+    /* ---------- Typing Trainer: touch typing, one row at a time ---------- */
+    // Which finger presses each key (0–3 left pinky→index, 4–7 right index→pinky). Colours match on the keyboard.
+    const FINGER = {};
+    ['qaz', 'wsx', 'edc', 'rfvtgb', 'yhnujm', 'ik', 'ol', 'p'].forEach((ks, f) => [...ks].forEach((k) => { FINGER[k] = f; }));
+    const FINGER_NAME = ['left little', 'left ring', 'left middle', 'left pointer', 'right pointer', 'right middle', 'right ring', 'right little'];
+    const LESSONS = [
+      { id: 'home', icon: '🏠', title: 'Home row', target: 8, tip: 'Rest your fingers on A S D F and J K L. Feel the bumps on F and J!',
+        words: ['sad', 'dad', 'lad', 'add', 'all', 'ask', 'fall', 'flask', 'salad', 'glass', 'had', 'half', 'gas', 'lass', 'hall', 'flag', 'shall', 'jag', 'dash', 'gash'] },
+      { id: 'top', icon: '⬆️', title: 'Top row', target: 10, tip: 'Reach UP from the home row, then come straight back home.',
+        words: ['goal', 'player', 'keeper', 'sport', 'water', 'great', 'write', 'quiet', 'type', 'power', 'the', 'your', 'house', 'fast', 'skill', 'pass', 'shoot', 'easy', 'today', 'super', 'quite', 'first'] },
+      { id: 'bottom', icon: '⬇️', title: 'Bottom row', target: 10, tip: 'Reach DOWN for Z X C V B N M. Keep your wrists still.',
+        words: ['ball', 'match', 'coach', 'zoom', 'box', 'van', 'net', 'corner', 'volley', 'bench', 'captain', 'champion', 'computer', 'binary', 'cable', 'mouse', 'screen', 'button', 'maze', 'brave'] },
+      { id: 'foot', icon: '⚽', title: 'Football lines', target: 12, tip: 'Whole sentences now. Do not rush: accuracy first, speed comes by itself.',
+        lines: ['pass the ball to the winger', 'the keeper saved the penalty', 'we scored in the last minute', 'the coach drew a new plan', 'shoot low into the far corner',
+          'the striker headed it in', 'our team never gives up', 'the fans sang all match long', 'a great save at the near post', 'he curled it into the top corner'] },
+      { id: 'tech', icon: '💻', title: 'Coder lines', target: 14, tip: 'Real programmers type without looking. You can too!',
+        lines: ['computers think in zeros and ones', 'a loop repeats the same steps', 'never share your password', 'the robot follows my code',
+          'a bug is a mistake in the code', 'test your code and fix it', 'an if block makes a choice', 'the internet is many computers joined up'] },
+    ];
+    const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+    function startTyping(view) {
+      const box = el('div', 'game-card ty-card');
+      view.append(box);
+      let onKey = null;
+      const $b = (q) => box.querySelector(q);
+      const result = (id) => store.get(`type-${id}`, { stars: 0, wpm: 0 });
+      const unlocked = (i) => i === 0 || result(LESSONS[i - 1].id).stars >= 2;
+      const off = () => { if (onKey) removeEventListener('keydown', onKey); onKey = null; };
+      function menu() {
+        off();
+        box.innerHTML = `<h2>Typing Trainer ⌨️</h2>
+          <p class="note">Learn to type without looking, like a real coder. Each key has its own finger (same colour on the keyboard).
+          Get 2 ⭐ in a lesson to unlock the next one.</p>
+          <div class="ty-lessons">${LESSONS.map((L, i) => {
+            const r = result(L.id), open = unlocked(i);
+            return `<button class="ty-lesson" data-i="${i}" ${open ? '' : 'disabled'}><b>${open ? L.icon : '🔒'}</b>${L.title}
+              <span>${r.stars ? `${'⭐'.repeat(r.stars)} · ${r.wpm} wpm` : `goal ${L.target} wpm`}</span></button>`;
+          }).join('')}</div>`;
+        box.querySelectorAll('.ty-lesson').forEach((b) => b.addEventListener('click', () => { sfx('pick'); play(+b.dataset.i); }));
+      }
+      function makeText(L) {
+        if (L.lines) return shuffle(L.lines).slice(0, 2);
+        return [0, 1, 2].map(() => shuffle(L.words).slice(0, 5).join(' '));
+      }
+      function play(i) {
+        const L = LESSONS[i], lines = makeText(L);
+        let li = 0, pos = 0, errors = 0, typed = 0, t0 = 0;
+        box.innerHTML = `<div class="sg-top"><span>${L.icon} ${L.title}</span><span class="ty-stat"></span></div>
+          <p class="note">💡 ${L.tip}</p>
+          <div class="ty-line" aria-live="polite"></div><p class="ty-finger"></p>
+          <div class="ty-keys">${KEY_ROWS.map((r) => `<div>${[...r].map((c) => `<button data-k="${c}" class="f${FINGER[c]}">${c}</button>`).join('')}</div>`).join('')}
+            <div><button data-k=" " class="ty-space">space</button></div></div>
+          <button class="ty-quit">← Lessons</button>`;
+        $b('.ty-quit').addEventListener('click', menu);
+        function draw() {
+          const line = lines[li];
+          $b('.ty-line').innerHTML = [...line].map((c, k) => `<span class="${k < pos ? 'done' : k === pos ? 'cur' : ''}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+          const want = line[pos];
+          box.querySelectorAll('.ty-keys button').forEach((b) => b.classList.toggle('next', b.dataset.k === want));
+          $b('.ty-finger').textContent = want === ' ' ? 'Space: either thumb 👍' : `Use your ${FINGER_NAME[FINGER[want]]} finger`;
+          $b('.ty-stat').textContent = `Line ${li + 1}/${lines.length} · ${typed ? Math.round(((typed - errors) / typed) * 100) : 100}% right`;
+        }
+        function press(k) {
+          const want = lines[li][pos];
+          if (!t0) t0 = performance.now();
+          typed++;
+          const btn = box.querySelector(`.ty-keys button[data-k="${k === ' ' ? ' ' : k}"]`);
+          if (k !== want) {
+            errors++; sfx('bump');
+            const cur = $b('.ty-line .cur'); if (cur) { cur.classList.remove('oops'); void cur.offsetWidth; cur.classList.add('oops'); }
+            if (btn) { btn.classList.remove('oops'); void btn.offsetWidth; btn.classList.add('oops'); }
+            draw(); return;
+          }
+          sfx('tick');
+          pos++;
+          if (pos >= lines[li].length) { li++; pos = 0; if (li >= lines.length) return finish(); sfx('gem'); }
+          draw();
+        }
+        function finish() {
+          off();
+          const chars = lines.join(' ').length, mins = Math.max(0.05, (performance.now() - t0) / 60000);
+          const wpm = Math.round(chars / 5 / mins), acc = Math.round(((typed - errors) / typed) * 100);
+          const got = acc >= 95 && wpm >= L.target ? 3 : acc >= 90 ? 2 : 1;
+          const r = result(L.id);
+          store.set(`type-${L.id}`, { stars: Math.max(r.stars, got), wpm: Math.max(r.wpm, wpm) });
+          award(got, `Typing: ${L.title}`); sfx('win');
+          const unlockedNow = got >= 2 && r.stars < 2 && i < LESSONS.length - 1;
+          box.innerHTML = `<h2>${'⭐'.repeat(got)}</h2>
+            <div class="ty-score"><div><b>${wpm}</b>words / minute</div><div><b>${acc}%</b>right keys</div></div>
+            <p class="note">${got === 3 ? 'Super fast AND accurate. Pro coder fingers! 🚀' : acc < 90 ? 'Slow down a little: hitting the right key matters more than speed.' : `Great accuracy! For 3 ⭐ reach ${L.target} words a minute.`}</p>
+            ${unlockedNow ? `<p class="result">🔓 New lesson unlocked: ${LESSONS[i + 1].icon} ${LESSONS[i + 1].title}!</p>` : ''}
+            <button class="go-btn ty-again">Again ↻</button> <button class="go-btn ty-menu">Lessons</button>`;
+          $b('.ty-again').addEventListener('click', () => play(i));
+          $b('.ty-menu').addEventListener('click', menu);
+          window.__ty.last = { wpm, acc, got };
+        }
+        box.querySelectorAll('.ty-keys button').forEach((b) => b.addEventListener('click', () => press(b.dataset.k)));
+        off();
+        onKey = (e) => {
+          if (!box.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
+          const k = e.key.toLowerCase();
+          if (k.length !== 1 || !/[a-z ]/.test(k)) return;
+          e.preventDefault(); press(k);
+        };
+        addEventListener('keydown', onKey);
+        window.__ty.cur = () => lines[li] && lines[li][pos];
+        draw();
+      }
+      window.__ty = {};
+      menu();
+      return off;
+    }
+
     return [
       { id: 'code', group: 'Coding', icon: '🤖', title: 'Code the Striker', skill: 'Coding · loops', color: '#b8f0c8', blurb: 'Program your striker to dribble past defenders and score', wide: true,
         start: (v) => Coder.mount(v, { theme: 'striker', levels: Coder.STRIKER_LEVELS, store, sfx, award, prefix: 'striker' }) },
+      { id: 'typing', group: 'Coding', icon: '⌨️', title: 'Typing Trainer', skill: 'Touch typing', color: '#ffd6a5', blurb: 'Type without looking, like a real coder. Beat your speed!', start: startTyping },
       { id: 'logic', group: 'How Computers Think', icon: '💡', title: 'Logic Gates', skill: 'AND · OR · NOT', color: '#d0f4de', blurb: 'Flip the switches to light the bulb. Think like a chip!', start: startLogic },
       { id: 'binary', group: 'How Computers Think', icon: '🔢', title: 'Binary Bits', skill: 'Binary numbers', color: '#ffe066', blurb: 'Count like a computer with 0s and 1s', start: startBinary },
       { id: 'cipher', group: 'How Computers Think', icon: '🔐', title: 'Secret Codes', skill: 'Cryptography', color: '#ffc8dd', blurb: 'Crack coded messages like a spy', start: startCipher },

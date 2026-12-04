@@ -27,7 +27,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await shot(page, 'nati-page');
   await page.click('[data-app="football"]');
   await page.waitForSelector('.quest-tile');
-  check('Football Club: 5 games', (await page.locator('.quest-tile').count()) === 5);
+  check('Football Club: 6 games', (await page.locator('.quest-tile').count()) === 6);
   check('breadcrumb Home › Nati › Football Club', /Home.*Nati.*Football Club/.test(await page.textContent('#crumbs')));
   await shot(page, 'nati-football-menu');
 
@@ -113,6 +113,34 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   check('Cup Run: trophy saved and 3 stars', (await page.evaluate(() => window.__arena.store.get('cup-trophies', 0))) === 1 && (await stars()) === cupBefore + 3);
   await shot(page, 'nati-cup-win');
 
+  // World Cup: pick a country, play the group (table), then QF, SF, Final
+  await page.goto(`${BASE}nati/football/`);
+  await page.goto(`${BASE}nati/football/#world`);
+  check('World Cup: 20 countries to pick', (await page.locator('.wc-nation').count()) === 20);
+  await shot(page, 'nati-wc-intro');
+  const wcBefore = await stars();
+  await page.click('.wc-nation >> text=Ethiopia');
+  let sawTable = false, wcSteps = [];
+  for (let step = 0; step < 120; step++) {
+    const h = await page.waitForSelector('.cup-q.ask, .game-card .go-btn', { timeout: 15000 });
+    if (await h.evaluate((e) => e.classList.contains('go-btn'))) {
+      const t = await h.textContent();
+      if (/New World Cup/.test(t)) break;
+      if (!sawTable && await page.$('.wc-table')) {
+        sawTable = true;
+        check('World Cup: group table has 4 teams, mine highlighted', (await page.locator('.wc-table tr').count()) === 5 && /Ethiopia/.test(await page.textContent('.wc-table tr.me')));
+        await shot(page, 'nati-wc-table');
+      }
+      wcSteps.push(t.replace(/[^\w -]/g, '').trim()); await h.click(); continue;
+    }
+    await answer(page, '.cup-q');
+    await page.waitForFunction((e) => !document.contains(e), h, { timeout: 8000 });
+  }
+  const wcText = await page.textContent('.game-card');
+  check('World Cup: answering first time wins the World Cup', /WORLD CHAMPIONS/.test(wcText) && wcSteps.filter((x) => /final/i.test(x)).length === 3, wcSteps.join(' › '));
+  check('World Cup: title saved and 3 stars', (await page.evaluate(() => window.__arena.store.get('wc-titles', 0))) === 1 && (await stars()) === wcBefore + 3);
+  await shot(page, 'nati-wc-win');
+
   // Keeper Reflex starts and shows shots
   await page.goto(`${BASE}nati/football/`);
   await page.goto(`${BASE}nati/football/#reflex`);
@@ -126,7 +154,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await page.goto(`${BASE}nati/`);
   await page.click('[data-app="tech"]');
   await page.waitForSelector('.quest-tile');
-  check('Tech Lab: 5 games', (await page.locator('.quest-tile').count()) === 5);
+  check('Tech Lab: 6 games', (await page.locator('.quest-tile').count()) === 6);
   check('breadcrumb Home › Nati › Tech Lab', /Home.*Nati.*Tech Lab/.test(await page.textContent('#crumbs')));
   await shot(page, 'nati-tech-menu');
   check('Tech Lab shares stars with Football Club', (await stars()) > 0);
@@ -221,6 +249,25 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await page.waitForSelector('.result');
   check('Logic Gates: 9 of 10 first test', /9\s*of 10/.test(await page.textContent('.result')), await page.textContent('.result'));
 
+  // Typing Trainer: lessons unlock in order; wrong keys count against accuracy
+  await page.goto(`${BASE}nati/tech/`);
+  await page.goto(`${BASE}nati/tech/#typing`);
+  check('Typing: 5 lessons, only Home row open', (await page.locator('.ty-lesson').count()) === 5 && (await page.locator('.ty-lesson:disabled').count()) === 4);
+  await page.click('.ty-lesson[data-i="0"]');
+  const want = await page.evaluate(() => window.__ty.cur());
+  check('Typing: the next key glows on the keyboard', (await page.getAttribute('.ty-keys button.next', 'data-k')) === want);
+  check('Typing: tells which finger to use', /finger|thumb/.test(await page.textContent('.ty-finger')));
+  await page.keyboard.press(want === 'q' ? 'z' : 'q');
+  check('Typing: a wrong key does not move on', (await page.evaluate(() => window.__ty.cur())) === want && (await page.locator('.ty-line span.done').count()) === 0);
+  await shot(page, 'nati-typing');
+  for (let i = 0; i < 300; i++) { const c = await page.evaluate(() => window.__ty.cur && window.__ty.cur()); if (c == null) break; await page.keyboard.press(c === ' ' ? 'Space' : c); }
+  await page.waitForSelector('.ty-score');
+  const ty = await page.evaluate(() => window.__ty.last);
+  check('Typing: shows speed and accuracy', ty && ty.wpm > 0 && ty.acc >= 95 && ty.acc < 100, JSON.stringify(ty));
+  check('Typing: 2+ stars unlock Top row', /unlocked/.test(await page.textContent('.ty-card')));
+  await page.click('.ty-menu');
+  check('Typing: Top row now open', (await page.locator('.ty-lesson:disabled').count()) === 3);
+
   // Tech Quiz
   await page.goto(`${BASE}nati/tech/`);
   await page.goto(`${BASE}nati/tech/#quiz`);
@@ -244,6 +291,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
       ['nati/', 'Nati page'], ['nati/football/', 'Football menu'],
       ['nati/football/#manager', 'Manager Maths keypad', '.go-btn'], ['nati/football/#penalty', 'Penalty', '.go-btn'],
       ['nati/tech/#code', 'Code the Striker', '.cd-level[data-i="0"]'], ['nati/tech/#cipher', 'Secret Codes', '.go-btn'],
+      ['nati/football/#world', 'World Cup', '.wc-nation'], ['nati/tech/#typing', 'Typing', '.ty-lesson[data-i="0"]'],
     ]) {
       await p.goto(`${BASE}nati/`);
       await p.goto(BASE + url);

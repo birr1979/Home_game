@@ -89,7 +89,7 @@
     const by = (group) => GAMES.filter((g) => g.group === group).map((g) => g.id);
     const reading = by('Reading'), brain = by('Brain Gym');
     const first = reading[seed % reading.length], second = brain[(seed >> 3) % brain.length];
-    const extra = ['jump', 'breathe', ...reading].filter((id) => id !== first);
+    const extra = ['jump', 'times', 'breathe', ...reading].filter((id) => id !== first);
     return [first, second, extra[(seed >> 6) % extra.length]];
   }
   function mission() {
@@ -128,6 +128,7 @@
   const GAMES = [
     { id: 'jump', group: 'Adventure', icon: '🏃‍♀️', title: 'Jump Quest', skill: 'Maths · spelling · science', color: '#ffd166', blurb: 'Run, jump and answer questions to open the gates', start: startJump, wide: true },
     ...Reading.create({ el, sfx, award, store, speak, rand, shuffle }),
+    ...Maths.create({ el, sfx, award, store, speak, rand, shuffle }),
     { id: 'stopgo', group: 'Brain Gym', icon: '🛑', title: 'Stop & Go', skill: 'Self-control', color: '#ff8fa3', blurb: 'Tap the stars, freeze for the stop signs', start: startStopGo },
     { id: 'memory', group: 'Brain Gym', icon: '🎵', title: 'Memory Lights', skill: 'Working memory', color: '#9ad9ff', blurb: 'Watch the lights, then copy the pattern', start: startMemory },
     { id: 'findit', group: 'Brain Gym', icon: '🔍', title: 'Find It', skill: 'Focus and looking', color: '#a7f0b5', blurb: 'Spot the one that is different', start: startFindIt },
@@ -158,7 +159,7 @@
       <p class="m-note">${m.complete ? 'Mission complete! Come back tomorrow to keep your streak. 🌟' : `Play all 3 today for a bonus +3 ⭐ (${m.done.length} / 3 done)`}</p>`;
     view.append(card);
 
-    for (const group of ['Adventure', 'Reading', 'Brain Gym', 'Code', 'Calm & Focus']) {
+    for (const group of ['Adventure', 'Reading', 'Maths', 'Brain Gym', 'Code', 'Calm & Focus']) {
       view.append(el('h2', 'group-title', group));
       const grid = el('div', 'quest-grid');
       for (const g of GAMES.filter((x) => x.group === group)) {
