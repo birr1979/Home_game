@@ -221,3 +221,14 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
 }
+
+/* Peekaboo: two big hands cover the picture, a tap opens them. */
+.card.peek .pic { position: relative; }
+.peek-cover { visibility: visible; position: absolute; inset: -10% -30%; display: flex; justify-content: center; align-items: center; pointer-events: none; }
+.peek-hand { font-size: min(40vh, 44vw); line-height: 1; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1), opacity .45s; }
+.peek-hand.left { transform: translateX(14%) scaleX(-1); }
+.peek-hand.right { transform: translateX(-14%); }
+.card.peek.hidden .pic { visibility: hidden; }
+.card.peek.found .peek-hand.left { transform: translateX(-120%) scaleX(-1) rotate(-20deg); opacity: 0; }
+.card.peek.found .peek-hand.right { transform: translateX(120%) rotate(20deg); opacity: 0; }
+.card.peek.found .pic { animation: pop-in .5s, wiggle 2.2s ease-in-out .5s infinite; }

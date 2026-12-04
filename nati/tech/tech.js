@@ -1,4 +1,4 @@
-// Tech Lab (Nati): Code the Striker, Binary Bits, Secret Codes, Tech Quiz.
+// Tech Lab (Nati): Code the Striker, Logic Gates, Binary Bits, Secret Codes, Tech Quiz.
 'use strict';
 
 Arena.start({
@@ -163,9 +163,102 @@ Arena.start({
       return () => timers.forEach(clearTimeout);
     }
 
+    /* ---------- Logic Gates: set the switches so the bulb lights (test only twice, then a new circuit) ---------- */
+    const NAMES = 'ABC';
+    const evalG = (g, v) => (g.op === 'IN' ? v[g.k] : g.op === 'NOT' ? !evalG(g.a, v) : g.op === 'AND' ? evalG(g.a, v) && evalG(g.b, v) : evalG(g.a, v) || evalG(g.b, v));
+    const used = (g, s = new Set()) => { if (g.op === 'IN') s.add(g.k); else { used(g.a, s); if (g.b) used(g.b, s); } return s; };
+    function gen(n, depth) {
+      const leaf = () => { const x = { op: 'IN', k: rand(0, n - 1) }; return Math.random() < 0.3 ? { op: 'NOT', a: x } : x; };
+      const build = (d) => {
+        if (d === 0) return leaf();
+        const g = { op: Math.random() < 0.5 ? 'AND' : 'OR', a: build(d - 1), b: build(rand(0, d - 1)) };
+        return Math.random() < 0.18 ? { op: 'NOT', a: g } : g;
+      };
+      const all = [...Array(2 ** n)].map((_, m) => [...Array(n)].map((_, i) => !!(m & (1 << i))));
+      const table = (x) => all.map((v) => (evalG(x, v) ? 1 : 0)).join('');
+      // Every gate must matter: its two sides differ, and it is not always ON or always OFF.
+      const tidy = (x) => x.op === 'IN' || (x.op === 'NOT' ? x.a.op !== 'NOT' && tidy(x.a)
+        : table(x.a) !== table(x.b) && !/^(0+|1+)$/.test(table(x)) && table(x) !== table(x.a) && table(x) !== table(x.b) && tidy(x.a) && tidy(x.b));
+      for (let t = 0; t < 2000; t++) {
+        const g = build(depth);
+        if (used(g).size !== n || !tidy(g)) continue;
+        const on = [...table(g)].filter((c) => c === '1').length;
+        if (on >= 1 && on <= 2 ** n / 2) return g; // at least one way, and most switch settings fail: think it through
+      }
+      return { op: 'AND', a: { op: 'IN', k: 0 }, b: { op: 'NOT', a: { op: 'IN', k: 1 } } };
+    }
+    const html = (g, top = true) => {
+      if (g.op === 'IN') return `<span class="lg-in">${NAMES[g.k]}</span>`;
+      if (g.op === 'NOT') return `<span class="lg-gate not">NOT</span> ${html(g.a, false)}`;
+      const s = `${html(g.a, false)} <span class="lg-gate ${g.op.toLowerCase()}">${g.op}</span> ${html(g.b, false)}`;
+      return top ? s : `<span class="lg-par">(</span>${s}<span class="lg-par">)</span>`;
+    };
+    function startLogic(view) {
+      const box = el('div', 'game-card');
+      view.append(box);
+      const timers = [];
+      function intro() {
+        box.innerHTML = `<h2>Logic Gates 💡</h2>
+          <p class="note">Computer chips are made of billions of tiny <b>gates</b>. Each one decides ON or OFF:</p>
+          <div class="lg-rules"><div><span class="lg-gate and">AND</span> ON only if <b>both</b> sides are ON</div>
+          <div><span class="lg-gate or">OR</span> ON if <b>at least one</b> side is ON</div>
+          <div><span class="lg-gate not">NOT</span> flips it: ON ↔ OFF</div></div>
+          <p class="note">Set the switches so the bulb lights up, then press <b>Test</b>. Work it out first: two failed tests and you get a new circuit!</p>
+          <button class="go-btn">Start ▶</button>`;
+        box.querySelector('.go-btn').addEventListener('click', play);
+      }
+      function play() {
+        let r = 0, first = 0;
+        function round(swap) {
+          if (!swap) r++;
+          if (r > 10) return done();
+          const n = r <= 3 ? 2 : r <= 6 ? (r % 2 ? 3 : 2) : 3, depth = r <= 2 ? 1 : 2;
+          const g = gen(n, depth), sw = Array(n).fill(false);
+          let tests = 0, credit = !swap, over = false;
+          box.innerHTML = `<div class="sg-top"><span>Circuit ${r} / 10</span><span>✅ ${first}</span></div>
+            <p class="lg-expr">💡 = ${html(g)}</p>
+            <div class="lg-switches">${sw.map((_, i) => `<button class="lg-sw" data-i="${i}"><b>${NAMES[i]}</b><span>OFF</span></button>`).join('')}</div>
+            <div class="lg-bulb">💡</div>
+            <button class="go-btn lg-test">Test ⚡</button><p class="sg-msg lg-msg">${swap ? '<b>🙅 No guessing!</b> New circuit. Work out each gate, then test.' : 'Which switches must be ON?'}</p>`;
+          box.__lg = { g, n, evalG }; // for tests
+          const msg = box.querySelector('.lg-msg'), bulb = box.querySelector('.lg-bulb');
+          box.querySelectorAll('.lg-sw').forEach((b) => b.addEventListener('click', () => {
+            if (over) return;
+            const i = +b.dataset.i; sw[i] = !sw[i];
+            b.classList.toggle('on', sw[i]); b.querySelector('span').textContent = sw[i] ? 'ON' : 'OFF';
+            bulb.className = 'lg-bulb'; sfx('tick');
+          }));
+          box.querySelector('.lg-test').addEventListener('click', () => {
+            if (over) return;
+            if (evalG(g, sw)) {
+              over = true;
+              if (credit && tests === 0) first++;
+              bulb.className = 'lg-bulb lit'; sfx('right');
+              msg.textContent = `It lights! ${sw.map((v, i) => `${NAMES[i]} ${v ? 'ON' : 'OFF'}`).join(', ')} ✨`;
+              timers.push(setTimeout(() => round(false), 1500));
+              return;
+            }
+            tests++; bulb.className = 'lg-bulb dark'; sfx('wrong');
+            if (tests >= 2) { over = true; timers.push(setTimeout(() => round(true), 1600)); msg.innerHTML = '<b>🙅 No guessing!</b> Here comes a new circuit…'; } else msg.textContent = 'Still dark. Work out each gate from the inside out.';
+          });
+        }
+        function done() {
+          const got = first >= 9 ? 3 : first >= 6 ? 2 : 1;
+          award(got, 'Logic Gates'); sfx('win');
+          box.innerHTML = `<h2>${'⭐'.repeat(got)}</h2><p class="result"><b>${first}</b> of 10 lit on the first test.</p>
+            <p class="note">Fun fact: gates like these, joined together, can add numbers. That is how a computer does maths!</p><button class="go-btn">Play again ↻</button>`;
+          box.querySelector('.go-btn').addEventListener('click', play);
+        }
+        round(false);
+      }
+      intro();
+      return () => timers.forEach(clearTimeout);
+    }
+
     return [
       { id: 'code', group: 'Coding', icon: '🤖', title: 'Code the Striker', skill: 'Coding · loops', color: '#b8f0c8', blurb: 'Program your striker to dribble past defenders and score', wide: true,
         start: (v) => Coder.mount(v, { theme: 'striker', levels: Coder.STRIKER_LEVELS, store, sfx, award, prefix: 'striker' }) },
+      { id: 'logic', group: 'How Computers Think', icon: '💡', title: 'Logic Gates', skill: 'AND · OR · NOT', color: '#d0f4de', blurb: 'Flip the switches to light the bulb. Think like a chip!', start: startLogic },
       { id: 'binary', group: 'How Computers Think', icon: '🔢', title: 'Binary Bits', skill: 'Binary numbers', color: '#ffe066', blurb: 'Count like a computer with 0s and 1s', start: startBinary },
       { id: 'cipher', group: 'How Computers Think', icon: '🔐', title: 'Secret Codes', skill: 'Cryptography', color: '#ffc8dd', blurb: 'Crack coded messages like a spy', start: startCipher },
       {

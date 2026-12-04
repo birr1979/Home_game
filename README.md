@@ -33,9 +33,9 @@ Every question in the app follows the same rules (`shared/ask.js`):
 
 ## Baby Learn (Amen)
 
-Made for a baby on a grown-up's lap. The launch screen has 15 big tiles: Animals, Colours, Numbers, ABC,
+Made for a baby on a grown-up's lap. The launch screen has 16 big tiles: Animals, Colours, Numbers, ABC,
 Shapes, Food, Vehicles, My Body, First Words, Nature, Robots & AI, **Look & See** (black, white and red
-patterns, which young babies see best), **Tap Party** (every tap makes a burst and a note), **Lullabies**
+patterns, which young babies see best), **Peekaboo** (two hands hide an animal; a tap opens them), **Tap Party** (every tap makes a burst and a note), **Lullabies**
 and **Surprise!** (a mix of everything).
 
 - Each card fills the screen with a big picture and word, and the device's voice says it.
@@ -56,7 +56,7 @@ For big kids (about 8 to 10). Every game is short and gives stars straight away;
   times tables (typed), spelling, science and world facts, and (Library Land) word meanings and sound-alike words. Arrow keys / WASD / Space, or the on-screen buttons.
 - **Reading** (about grade 4, read fast *and* understand): **Flash Words** (a word flashes, pick it from
   look-alikes; the flash gets faster), **True or Silly?** (60 seconds of quick sentence decisions),
-  **Fill the Gap** (choose the word that fits) and **Story Time** (12 short stories: words per minute, then
+  **Fill the Gap** (choose the word that fits), **Spelling Bee** (hear a word and a sentence, then type it on a letter keyboard) and **Story Time** (12 short stories: words per minute, then
   3 questions without looking back; tap a word to hear it; "done" unlocks only after real reading time;
   an optional **reading guide** lights up each word at 100 to 200 words a minute).
 - **Today's Mission**: 3 games a day (a reading game, a Brain Gym game and one more). All 3 give +3 bonus
@@ -75,12 +75,15 @@ Shared questions are in `shared/questions.js` and the coding puzzles in `shared/
 
 For an older kid who loves football and technology. Stars and badges (🥉 Rookie to 👑 Legend) are shared by both apps.
 
+- **Cup Run**: pick a crest and win 4 knockout matches (Round of 16 to the Final). Every chance is a question:
+  right first time = goal, right after a miss = saved, two wrong = the rivals counter-attack. Draws go to penalties. Trophies are kept in a cabinet.
 - **Penalty Shootout**: answer a question first (right first time = slow-motion aim), tap twice to aim, then
   go in goal and pick a side before they shoot. 5 kicks each, then sudden death.
 - **Football Brain**: rules, World Cup, players, clubs and positions (only facts that don't go out of date).
 - **Manager Maths**: typed answers about tickets, wages, goals per game and league points.
 - **Keeper Reflex**: 30 shots; save the real ones, ignore the red fakes (speed + self-control).
 - **Code the Striker**: 9 levels of dribbling past defenders with a program, loops included.
+- **Logic Gates**: AND / OR / NOT circuits. Set the switches so the bulb lights, then Test; two failed tests bring a new circuit.
 - **Binary Bits**: build numbers from bit cards, then read binary numbers.
 - **Secret Codes**: crack Caesar-cipher messages (with a decoder strip).
 - **Tech Quiz**: computers, the internet, AI and staying safe online.

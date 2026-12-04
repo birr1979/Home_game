@@ -83,3 +83,48 @@ button.bn-card { cursor: pointer; }
   width: min(100%, 520px); min-height: 56px; padding: 0 14px; border: 3px solid #cdeed8; border-radius: 16px; text-transform: uppercase;
   font: 800 22px system-ui, sans-serif; color: #2b2140; letter-spacing: 1px; -webkit-user-select: text; user-select: text;
 }
+
+/* ---------- Cup Run ---------- */
+.cup-card { max-width: 820px; }
+.cup-crests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cup-crest {
+  display: grid; gap: 4px; justify-items: center; padding: 12px 6px; border: 0; border-radius: 18px; background: #e9f9ee; color: #2b2140;
+  font: 800 17px system-ui, sans-serif; box-shadow: 0 4px 0 rgba(0, 0, 0, .12); cursor: pointer;
+}
+.cup-crest b { font-size: 36px; line-height: 1; }
+.cup-stage { display: inline-block; padding: 4px 14px; border-radius: 999px; background: #2b2140; color: #ffe066; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-size: 14px; }
+.cup-board { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 10px 0 6px; font-weight: 900; font-size: clamp(15px, 3.6vw, 20px); }
+.cup-board span:first-child { text-align: right; }
+.cup-board span:last-child { text-align: left; }
+.cup-score { padding: 6px 14px; border-radius: 12px; background: #2b2140; color: #fff; font-size: clamp(24px, 6vw, 34px); font-variant-numeric: tabular-nums; }
+.cup-min { height: 8px; border-radius: 99px; background: #e3e0ea; overflow: hidden; margin-bottom: 8px; }
+.cup-min i { display: block; height: 100%; background: #39c167; transition: width .6s; }
+.cup-feed { list-style: none; margin: 0 auto 8px; padding: 0; max-width: 560px; max-height: 98px; overflow: hidden; text-align: left; font-weight: 700; }
+.cup-feed li { padding: 3px 10px; border-radius: 8px; }
+.cup-feed li:first-child { background: #f4f1fb; }
+.cup-feed li.good { color: #1f8a46; }
+.cup-feed li.bad { color: #c0392b; }
+.cup-chance { margin: 4px 0; font-weight: 900; color: #6b5f8a; }
+.cup-win { font-size: 26px; animation: pop .5s; }
+@media (max-height: 500px) { .cup-feed { max-height: 50px; } .cup-board { margin: 4px 0; } }
+
+/* ---------- Logic Gates ---------- */
+.lg-rules { display: grid; gap: 8px; max-width: 520px; margin: 0 auto 8px; text-align: left; font-weight: 700; }
+.lg-gate { display: inline-block; padding: 2px 8px; border-radius: 8px; font: 900 .85em ui-monospace, Consolas, monospace; color: #fff; }
+.lg-gate.and { background: #3a86ff; }
+.lg-gate.or { background: #fb8500; }
+.lg-gate.not { background: #8338ec; }
+.lg-in { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #2b2140; color: #ffe066; font-weight: 900; }
+.lg-par { color: #8d84ad; font-weight: 900; font-size: 1.2em; }
+.lg-expr { margin: 10px 0; font: 800 clamp(18px, 4.4vw, 26px)/1.9 system-ui, sans-serif; }
+.lg-switches { display: flex; gap: 12px; justify-content: center; }
+.lg-sw {
+  display: grid; gap: 4px; justify-items: center; width: 86px; padding: 10px 0; border: 0; border-radius: 18px; background: #e3e0ea; color: #2b2140;
+  font: 900 16px system-ui, sans-serif; box-shadow: 0 5px 0 rgba(0, 0, 0, .18); cursor: pointer;
+}
+.lg-sw b { font-size: 28px; }
+.lg-sw.on { background: #ffe066; }
+.lg-bulb { margin: 10px auto; font-size: 64px; line-height: 1; filter: grayscale(1) brightness(.8); transition: filter .3s, transform .3s; }
+.lg-bulb.lit { filter: drop-shadow(0 0 18px #ffd60a) drop-shadow(0 0 36px #ffd60a); transform: scale(1.15); }
+.lg-bulb.dark { filter: grayscale(1) brightness(.4); animation: shake .3s; }
+@media (max-height: 500px) { .lg-bulb { font-size: 40px; margin: 4px auto; } .lg-expr { margin: 4px 0; } }

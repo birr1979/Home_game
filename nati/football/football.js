@@ -1,4 +1,4 @@
-// Football Club (Nati): Penalty Shootout, Football Brain, Manager Maths, Keeper Reflex.
+// Football Club (Nati): Cup Run, Penalty Shootout, Football Brain, Manager Maths, Keeper Reflex.
 'use strict';
 
 Arena.start({
@@ -11,7 +11,7 @@ Arena.start({
   intro: 'For grown-ups: questions follow the no-guessing rule. Maths answers are typed, choices unlock after a moment to read, '
     + 'and two wrong answers swap the question with no first-try star. Keeper Reflex trains quick reactions AND holding back on fake shots.',
   games(h) {
-    const { el, sfx, award, store, rand, quizRound } = h;
+    const { el, sfx, award, store, rand, shuffle, quizRound } = h;
 
     /* ---------- Penalty Shootout ---------- */
     function startPenalty(view) {
@@ -227,7 +227,131 @@ Arena.start({
       return () => timers.forEach(clearTimeout);
     }
 
+    /* ---------- Cup Run: a knockout cup where every chance is a question ---------- */
+    const CRESTS = [['🦁', 'Lions'], ['🦅', 'Eagles'], ['⚡', 'Thunder'], ['🚀', 'Rockets'], ['🐺', 'Wolves'], ['🐉', 'Dragons']];
+    const RIVALS = ['Harbour City', 'Red Rovers', 'Mountain United', 'Riverside Athletic', 'Northport', 'Sunvale Town', 'Iron Bridge',
+      'Coastal Stars', 'Green Valley', 'Old Mill FC', 'Lakeside Wanderers', 'Castle Rock'];
+    const ROUNDS = [['Round of 16', 0.12], ['Quarter-final', 0.17], ['Semi-final', 0.22], ['Final', 0.27]];
+    function startCup(view) {
+      const box = el('div', 'game-card cup-card');
+      view.append(box);
+      let timers = [], asker = null;
+      const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+      function intro() {
+        const won = store.get('cup-trophies', 0);
+        box.innerHTML = `<h2>Cup Run 🏆</h2>
+          <p class="note">Win 4 knockout matches to lift the cup. Every chance in a match is a question:</p>
+          <div class="rules"><div><span class="big-icon">⚽</span>Right first time = <b>GOAL</b></div>
+          <div><span class="big-icon">🧤</span>Right after a miss = shot saved</div>
+          <div><span class="big-icon">🙅</span>Two wrong = they counter-attack!</div></div>
+          <p class="note">Trophy cabinet: ${won ? '🏆'.repeat(Math.min(won, 12)) + (won > 12 ? ` ×${won}` : '') : 'empty so far'}</p>
+          <p class="note"><b>Pick your crest:</b></p>
+          <div class="cup-crests">${CRESTS.map(([c, n], i) => `<button class="cup-crest" data-i="${i}"><b>${c}</b>${n}</button>`).join('')}</div>`;
+        box.querySelectorAll('.cup-crest').forEach((b) => b.addEventListener('click', () => { store.set('cup-crest', +b.dataset.i); run(CRESTS[+b.dataset.i]); }));
+      }
+      function run(crest) {
+        const rivals = shuffle(RIVALS).slice(0, 4);
+        let r = 0;
+        const me = `${crest[0]} ${crest[1]}`;
+        function match() {
+          const [stage, p] = ROUNDS[r], them = rivals[r];
+          const sc = { me: 0, them: 0 };
+          let chance = 0;
+          const CHANCES = 6;
+          box.innerHTML = `<div class="cup-stage">${stage}</div>
+            <div class="cup-board"><span>${me}</span><b class="cup-score">0 – 0</b><span>${them}</span></div>
+            <div class="cup-min"><i style="width:0%"></i></div>
+            <ul class="cup-feed"></ul><div class="cup-ask"></div>`;
+          const feed = box.querySelector('.cup-feed');
+          const say = (t, cls = '') => { const li = el('li', cls); li.innerHTML = t; feed.prepend(li); };
+          const show = () => {
+            box.querySelector('.cup-score').textContent = `${sc.me} – ${sc.them}`;
+            box.querySelector('.cup-min i').style.width = `${Math.round((chance / CHANCES) * 100)}%`;
+          };
+          say(`Kick-off! ${me} v ${them}. Answer to take your chances.`);
+          sfx('whistle');
+          function rivalAttack(push) {
+            const minute = Math.round((chance / CHANCES) * 90);
+            if (Math.random() < p + push) { sc.them++; sfx('wrong'); say(`${minute}' ${them} score! 😬`, 'bad'); } else if (push) say(`${minute}' Counter-attack… just wide! 😅`);
+            show();
+          }
+          function next() {
+            if (chance >= CHANCES) return fullTime();
+            chance++;
+            box.querySelector('.cup-ask').innerHTML = '<p class="cup-chance"></p><div class="cup-q"></div>';
+            box.querySelector('.cup-chance').textContent = `Chance ${chance} of ${CHANCES}`;
+            asker = Ask.mount(box.querySelector('.cup-q'), {
+              sfx,
+              next: () => (Math.random() < 0.55 ? NatiBank.football() : NatiBank.maths()),
+              onRight({ firstTry, swaps }) {
+                asker.destroy(); asker = null;
+                const minute = Math.round((chance / CHANCES) * 90);
+                if (firstTry) { sc.me++; sfx('crowd'); say(`${minute}' ⚽ GOAL for ${crest[1]}!`, 'good'); } else say(`${minute}' Shot… saved by their keeper. 🧤`);
+                show();
+                box.querySelector('.cup-ask').innerHTML = '';
+                rivalAttack(swaps ? 0.35 : 0);
+                later(next, 1300);
+              },
+            });
+          }
+          function fullTime() {
+            box.querySelector('.cup-ask').innerHTML = '';
+            sfx('whistle');
+            if (sc.me !== sc.them) return result(sc.me > sc.them, `Full time: ${sc.me} – ${sc.them}`);
+            say('Full time: a draw! Penalties decide it. 🥅');
+            later(shootout, 1400);
+          }
+          function shootout() {
+            // Sudden death: you must answer first time to score; they score 70% of the time.
+            let k = 0;
+            const pens = { me: 0, them: 0 };
+            const kick = () => {
+              k++;
+              box.querySelector('.cup-ask').innerHTML = `<p class="cup-chance">Penalty ${k}: right first time to score!</p><div class="cup-q"></div>`;
+              asker = Ask.mount(box.querySelector('.cup-q'), {
+                sfx,
+                next: () => NatiBank.football(),
+                onRight({ firstTry }) {
+                  asker.destroy(); asker = null;
+                  box.querySelector('.cup-ask').innerHTML = '';
+                  const mine = firstTry, theirs = Math.random() < 0.7;
+                  pens.me += mine; pens.them += theirs;
+                  say(`Penalty ${k}: ${mine ? '⚽ you score' : '❌ you miss'} · ${theirs ? '⚽ they score' : '❌ they miss'}`, mine && !theirs ? 'good' : !mine && theirs ? 'bad' : '');
+                  if (mine !== theirs) later(() => result(mine, `${sc.me} – ${sc.them}, won ${Math.max(pens.me, pens.them)}–${Math.min(pens.me, pens.them)} on penalties`), 1300);
+                  else later(kick, 1300);
+                },
+              });
+            };
+            kick();
+          }
+          function result(win, line) {
+            const last = r === ROUNDS.length - 1;
+            if (win && !last) {
+              sfx('win');
+              box.querySelector('.cup-ask').innerHTML = `<p class="result">✅ Through to the ${ROUNDS[r + 1][0]}!</p><p class="note">${line}</p><button class="go-btn">Next match ▶</button>`;
+              box.querySelector('.go-btn').addEventListener('click', () => { r++; match(); });
+              return;
+            }
+            const got = win ? 3 : r >= 2 ? 2 : 1;
+            if (win) store.set('cup-trophies', store.get('cup-trophies', 0) + 1);
+            award(got, win ? 'Cup winners!' : `Cup Run: ${stage}`);
+            sfx(win ? 'win' : 'whistle');
+            box.querySelector('.cup-ask').innerHTML = win
+              ? `<p class="result cup-win">🏆 CHAMPIONS! ${me} win the cup!</p><p class="note">${line}</p><button class="go-btn">New cup run ↻</button>`
+              : `<p class="result">Knocked out in the ${stage}.</p><p class="note">${line}. Champions learn from every match!</p><button class="go-btn">Try again ↻</button>`;
+            box.querySelector('.go-btn').addEventListener('click', intro);
+          }
+          show();
+          later(next, 900);
+        }
+        match();
+      }
+      intro();
+      return () => { timers.forEach(clearTimeout); if (asker) asker.destroy(); };
+    }
+
     return [
+      { id: 'cup', group: 'Match Day', icon: '🏆', title: 'Cup Run', skill: 'Knockout cup', color: '#ffd6a5', blurb: 'Win 4 knockout matches. Every chance is a question!', start: startCup, wide: true },
       { id: 'penalty', group: 'Match Day', icon: '🥅', title: 'Penalty Shootout', skill: 'Think, aim, save', color: '#ffe066', blurb: 'Answer to power up, aim your shot, then save theirs', start: startPenalty, wide: true },
       {
         id: 'brain', group: 'Football Brain', icon: '🧠', title: 'Football Brain', skill: 'Rules · World Cup · players', color: '#b8f0c8',

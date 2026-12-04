@@ -235,3 +235,37 @@
   .jq-btn.jump { width: 76px; height: 76px; }
   .jq-panel { justify-content: flex-start; }
 }
+
+/* ---------- Spelling Bee ---------- */
+.sb-sentence { margin: 8px 0; font: 800 clamp(20px, 4.4vw, 28px)/1.35 system-ui, sans-serif; }
+.sb-tools { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.sb-tools button {
+  min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; background: #f1ecff; color: #2b2140;
+  font: 800 18px system-ui, sans-serif; box-shadow: 0 4px 0 rgba(0, 0, 0, .12); cursor: pointer;
+}
+.sb-tools button:disabled { opacity: .5; }
+.sb-letters { margin: 8px 0 0; font: 900 24px ui-monospace, Consolas, monospace; letter-spacing: 2px; color: #7a4cc2; }
+.sb-typed { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0; min-height: 56px; }
+.sb-typed span {
+  display: grid; place-items: center; width: clamp(28px, 7vw, 44px); height: 52px; border-bottom: 4px solid #cfc4ef;
+  font: 900 clamp(24px, 6vw, 34px) system-ui, sans-serif; text-transform: lowercase; color: #2b2140;
+}
+.sb-typed span.cur { border-color: #7a4cc2; }
+.sb-typed span.extra { width: auto; color: #e0436b; border-color: #ff8fa3; }
+.sb-typed.right span { border-color: #39c167; color: #1f8a46; }
+.sb-typed.wrong { animation: shake .3s; }
+.sb-keys { display: grid; gap: 6px; justify-items: center; }
+.sb-keys div { display: flex; gap: 5px; }
+.sb-keys button {
+  width: clamp(28px, 8.4vw, 52px); height: clamp(42px, 10vw, 54px); border: 0; border-radius: 10px; background: #f1ecff; color: #2b2140;
+  font: 900 clamp(17px, 4.4vw, 24px) system-ui, sans-serif; box-shadow: 0 3px 0 rgba(0, 0, 0, .14); cursor: pointer; padding: 0;
+}
+.sb-keys button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .14); }
+.sb-keys button.wide { width: clamp(50px, 14vw, 80px); }
+.sb-keys button.ok { width: min(80vw, 260px); background: #39c167; color: #fff; }
+@media (max-height: 500px) {
+  .sb-sentence { font-size: 18px; margin: 2px 0; }
+  .sb-typed { margin: 6px 0; min-height: 40px; }
+  .sb-typed span { height: 38px; font-size: 24px; }
+  .sb-keys button { height: 36px; }
+}

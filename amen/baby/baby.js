@@ -157,8 +157,8 @@
     if (cat.kind === 'songs') { openSongs(); return; }
 
     state.deck = cat.kind === 'mix'
-      ? shuffle(CATEGORIES.filter((c) => c.cards && c.id !== 'look').flatMap((c) => c.cards)).slice(0, 30)
-      : cat.cards;
+      ? shuffle(CATEGORIES.filter((c) => c.cards && !c.kind && c.id !== 'look').flatMap((c) => c.cards)).slice(0, 30)
+      : cat.kind === 'peek' ? shuffle(cat.cards) : cat.cards;
     if (state.deck.length <= 30) {
       state.deck.forEach(() => dotsEl.append(document.createElement('i')));
     }
@@ -201,12 +201,41 @@
     if (dir < 0) cardEl.classList.add('from-left');
     [...dotsEl.children].forEach((d, k) => d.classList.toggle('on', k === state.i));
 
-    if (!card.quiet) chime(); else tone(660, 0.6, 0.05);
     const token = {};
+    if (state.cat.kind === 'peek') {
+      // Peekaboo: the picture hides behind two hands until a tap.
+      cardEl.classList.add('peek', 'hidden');
+      cardEl.querySelector('.word').textContent = 'Where is it?';
+      const cover = div('peek-cover');
+      cover.append(div('peek-hand left', '🤚'), div('peek-hand right', '🤚'));
+      cardEl.querySelector('.pic').append(cover);
+      tone(520, 0.25, 0.07); tone(440, 0.3, 0.07, 0.2);
+      state.showing = token;
+      clearTimeout(state.autoTimer);
+      speak('Where is it?').then(() => {
+        if (state.auto && state.showing === token) state.autoTimer = setTimeout(reveal, 1200);
+      });
+      return;
+    }
+    if (!card.quiet) chime(); else tone(660, 0.6, 0.05);
     state.showing = token;
     clearTimeout(state.autoTimer);
     speak(card.s).then(() => {
       if (state.auto && state.showing === token) state.autoTimer = setTimeout(() => show(state.i + 1, 1), card.quiet ? 4000 : 2200);
+    });
+  }
+  function reveal() {
+    if (!cardEl.classList.contains('hidden')) return;
+    const card = state.deck[state.i];
+    cardEl.classList.remove('hidden');
+    cardEl.classList.add('found');
+    cardEl.querySelector('.word').textContent = card.w;
+    chime();
+    const token = {};
+    state.showing = token;
+    clearTimeout(state.autoTimer);
+    speak(`Peekaboo! ${card.s}`).then(() => {
+      if (state.auto && state.showing === token) state.autoTimer = setTimeout(() => show(state.i + 1, 1), 2200);
     });
   }
   function div(cls, text) { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
@@ -302,6 +331,7 @@
     if (now - state.lastTap < 650) return; // babies tap fast: one card at a time
     state.lastTap = now;
     if (Math.abs(dx) > 60) show(state.i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    else if (cardEl.classList.contains('hidden')) reveal();
     else show(state.i + 1, 1);
   });
   stage.addEventListener('pointercancel', () => { down = null; });
@@ -310,8 +340,8 @@
   addEventListener('keydown', (e) => {
     if (stage.hidden) return;
     if (e.key === 'Escape') { location.hash = ''; return; }
-    if (!state.deck.length || (state.cat && state.cat.kind && state.cat.kind !== 'mix')) return;
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(state.i + 1, 1); }
+    if (!state.deck.length || (state.cat && state.cat.kind && state.cat.kind !== 'mix' && state.cat.kind !== 'peek')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); if (cardEl.classList.contains('hidden')) reveal(); else show(state.i + 1, 1); }
     if (e.key === 'ArrowLeft') show(state.i - 1, -1);
   });
 

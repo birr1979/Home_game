@@ -77,7 +77,7 @@ function startBot() {
   await page.click('[data-kid="maki"]');
   await page.click('[data-app="quest"]');
   await page.waitForSelector('.quest-tile');
-  check('11 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 11);
+  check('12 games on the Star Quest menu', (await page.locator('.quest-tile').count()) === 12);
   check('Reading group comes right after Adventure', (await page.locator('.group-title').allTextContents()).join('|') === 'Adventure|Reading|Brain Gym|Code|Calm & Focus');
   check('breadcrumb Home › Star Quest', /Home.*Maki.*Star Quest/.test(await page.textContent('#crumbs')));
   check('grown-ups note says practice, not treatment', /not a treatment/.test(await page.textContent('.grown-ups')));
@@ -122,7 +122,7 @@ function startBot() {
   // Leaving a game through the breadcrumb returns to the menu
   await page.click('#crumbs a[href="#"]');
   await page.waitForSelector('.quest-tile');
-  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 11);
+  check('breadcrumb goes back to the menu', (await page.locator('.quest-tile').count()) === 12);
   const have = await stars(), badgeCount = await page.locator('.badges span:not(.none)').count();
   check('badges match the stars earned', have >= 5 ? badgeCount >= 1 : badgeCount === 0 && /more ⭐ for/.test(await page.textContent('.next')), `${have} stars, ${badgeCount} badges`);
 
@@ -298,6 +298,30 @@ function startBot() {
   await page.goto(`${BASE}maki/quest/#story`);
   await page.click('.pace[data-pace="0"]');
   check('Story Time: best result shown on the list', /⭐⭐⭐ · \d+ words\/min/.test(await page.textContent('.story-pick[data-story="bees"]')));
+
+  // Spelling Bee: type the word; 2 wrong spellings → No guessing + a new word
+  await page.goto(`${BASE}maki/quest/`);
+  await page.goto(`${BASE}maki/quest/#spell`);
+  await page.click('.go-btn');
+  for (let k = 0; k < 10; k++) {
+    await page.waitForFunction((n) => document.querySelector('.sb-round')?.textContent === `Word ${n} / 10` && !document.querySelector('.sb-typed.right'), k + 1);
+    let w = await page.evaluate(() => document.querySelector('.sb-card').__sb.word);
+    if (k === 0) {
+      check('Spelling Bee: letter boxes match the word', (await page.locator('.sb-typed span').count()) === w.length);
+      check('Spelling Bee: the sentence hides the word', !(await page.textContent('.sb-sentence')).toLowerCase().includes(w));
+      for (const bad of ['zzq', 'qqz']) { await page.keyboard.type(bad); await page.keyboard.press('Enter'); await page.waitForTimeout(150); }
+      check('Spelling Bee: 2 wrong spellings say No guessing', /No guessing/.test(await page.textContent('.sb-msg')));
+      await shot(page, 'quest-spell-noguess');
+      await page.waitForFunction((old) => document.querySelector('.sb-card').__sb.word !== old, w, { timeout: 5000 });
+      check('…and give a new word, still word 1', (await page.textContent('.sb-round')) === 'Word 1 / 10');
+      w = await page.evaluate(() => document.querySelector('.sb-card').__sb.word);
+      for (const ch of w) await page.click(`.sb-keys button[data-k="${ch}"]`);
+      await shot(page, 'quest-spell');
+      await page.click('.sb-keys button[data-k="ok"]');
+    } else { await page.keyboard.type(w); await page.keyboard.press('Enter'); }
+  }
+  await page.waitForSelector('.game-card .result');
+  check('Spelling Bee: 9 of 10 first time (one was swapped)', /9\s*of 10/.test(await page.textContent('.game-card .result')));
 
   // Daily Mission: 3 games picked for today; doing all 3 gives +3 stars and starts a streak
   await page.evaluate(() => { localStorage.removeItem('quest-mission'); localStorage.removeItem('quest-streak'); });

@@ -27,7 +27,7 @@ with an `index.html` listing their apps, and each app lives in a folder inside i
 The user's kids tap through choices until one works, so every question goes through `Ask.mount(el, {next, onRight({firstTry, swaps}), sfx, dark})`:
 - `next()` returns `{q, a, c?}`. **No `c` = typed answer** on a number pad (use this for every number answer). With `c` (choices, any order), the buttons stay disabled for `min(3000, 900 + q.length * 22)` ms with a "Read it first" bar.
 - One wrong answer: "Not quite". **Two wrong: "🙅 No guessing!"**, then after 2.2 s a **new question** from `next()`; it can't earn first-try credit.
-- Stars should count `firstTry` answers only. Games that don't use Ask (Fill the Gap, Binary build, Secret Codes) copy the same two-strikes-and-swap rule.
+- Stars should count `firstTry` answers only. Games that don't use Ask (Fill the Gap, Spelling Bee, Binary build, Secret Codes, Logic Gates) copy the same two-strikes-and-swap rule.
 - Test hook: the mounted element gets class `.ask` and `el.__ask = {answer, typed}`. `scripts/ask-helper.cjs` has `answer(page, rootSel)`, `wrong(...)`, `info(...)`.
 - Landscape phones (`max-height: 500px`): typed questions show the pad to the right of the question.
 
@@ -41,6 +41,7 @@ Flash cards for the user's baby. First name only on the site (see Privacy).
 - `cards.js`: content. Each card is `{e | svg, w, s, bg?, fg?, n?, big?, quiet?}`. `CATEGORIES` holds the menu tiles; `kind` is `party`, `songs` or `mix`, and anything else is flash cards.
 - `baby.js` has the launch screen (logo letters, floating pictures, tiles), `open`/`close` of the full-screen `#stage`, `show()` for a card (chime + `speechSynthesis`), the tap party, and lullabies (`MusicBox.renderSong` on an `<audio>` element).
 - Input rules: a tap anywhere goes next, with a 650 ms guard against fast double taps. Swiping goes back or forward. Leaving needs a 900 ms hold on `#back`. Esc and the arrow keys work for grown-ups. Hash routes `#animals` etc. drive everything.
+- `kind: 'peek'` (Peekaboo, `ANIMALS` shuffled): `show()` covers the picture with hands (`.peek-cover` inside `.pic`), the first tap calls `reveal()` ("Peekaboo! …"), the next goes on.
 - Each category tap requests full screen and a wake lock where available (not on iPhone Safari, where Add to Home Screen gives full screen).
 - Keep cards big, bright and short. Only use emoji that render on both Windows and iPhone (Emoji 12 or older).
 
@@ -49,7 +50,7 @@ Flash cards for the user's baby. First name only on the site (see Privacy).
 Games for the user's daughter (about grade 4; likes platformers; working on attention). First name only on the site (see Privacy). Jump Quest is an **original** game (sister heroes Ruby and Jade, blobs, gems, gates). Never copy Mario/Luigi or any other existing game's characters, art, music or levels. Always describe the attention games as practice, not treatment.
 - `quest.js`: `store` (localStorage keys prefixed `quest-`), Web Audio `SFX`, `award(n, why)` (stars, today's count, toast, `BADGES`), `GAMES` (menu tiles in groups Adventure / Reading / Brain Gym / Code / Calm & Focus), hash routes `#jump #stopgo #memory #findit #breathe #timer #robot` plus the reading games. Each `start(view)` returns a cleanup function. `fitTop()` sets `--top` so the game fills the screen under a top bar that wraps.
 - `jump.js`: `JumpQuest.{mount, LEVELS, QUIZ}`. Gates use `Ask.mount(.jq-ask, {dark: true})`; `QUIZ.add`/`QUIZ.times` are typed, `QUIZ.words` is `QBank.words()`. Tiles are 48 px, 11 rows (land on rows 9 and 10). A level spec has `land` ranges, `blocks [x, row, n]`, `gems [x, row, n]`, `enemies`, `gates` (rows 5 to 8, opened by a right answer), `springs` (row 8), `checkpoint` and `goal`. Rules (checked by the test's bot): gaps of 3 tiles or fewer, every enemy/gate/spring/checkpoint on land, no block within 6 tiles before a gate, no spring within 7 tiles before a gate or under a block, and not too many hazards close together.
-- `reading.js`: `Reading.create(helpers)` returns the 4 Reading-group games (`#flash #truesilly #gap #story`); content arrays `LOOKALIKES`, `TRUE`, `SILLY`, `GAPS`, `STORIES` are exported for tests. In every multiple-choice item the **first option is right** (games shuffle). Content is original, grade-4 level, US spelling in stories; keep stories ~100 to 130 words with 3 questions (detail, inference/main idea, vocabulary). Story Time's "done" button stays locked until 400 words/minute was possible, so skimming can't earn stars.
+- `reading.js`: `Reading.create(helpers)` returns the 5 Reading-group games (`#flash #truesilly #gap #spell #story`); content arrays `LOOKALIKES`, `TRUE`, `SILLY`, `GAPS`, `STORIES`, `SPELL` (`[word, sentence with ___]`) are exported for tests. Spelling Bee hook: `.sb-card.__sb.word`; 🔤 mixed-up letters is the no-sound fallback and costs the star. In every multiple-choice item the **first option is right** (games shuffle). Content is original, grade-4 level, US spelling in stories; keep stories ~100 to 130 words with 3 questions (detail, inference/main idea, vocabulary). Story Time's "done" button stays locked until 400 words/minute was possible, so skimming can't earn stars.
 - `shared/questions.js` (`QBank`): `SAME`, `OPPOSITE`, `SOUNDALIKE` (first option right), `words()` (choices), `maths()` (typed grade-4 add/sub, times, division, word problems), `maki()` (a mix; used by Pocket Town's locks).
 - Daily Mission (`quest.js`): `missionGames()` picks 3 ids from today's local date (Reading, Brain Gym, extra); `award()` calls `missionDone(currentGame)`; storage `quest-mission` and `quest-streak`. Story Time's reading guide speed is `quest-pace`.
 - Test hook: `#view.__jq` (`state`: menu/play/ask/done, `player`, `level`, `stats`, `start(i)`, `finish()`). `.jq-panel[hidden]` needs `display:none` because the panel sets `display:flex`.
@@ -59,8 +60,8 @@ Games for the user's daughter (about grade 4; likes platformers; working on atte
 For the user's oldest son (loves football, knows the players, plays at a football academy, loves technology). **Never name his academy or club on the site.**
 - Both apps use `shared/arena.js`: `Arena.start({prefix: 'nati', kid, app, logo, groups, badges, intro, games(h)})`; `h = {el, store, sfx, tone, speak, award, toast, rand, shuffle, pick, quizRound}`. `quizRound(view, {title, intro, count, next, label, starsFor, bestKey})` runs a round of Ask questions. Stars are shared (`nati-stars`). Test hook `window.__arena = {award, stars, GAMES, store}`.
 - `nati/natibank.js` (`NatiBank`): `FOOTBALL` topics (Rules, World Cup, Players, Clubs & Leagues, FC Positions) with **only stable facts** (no current transfers, standings or "who plays for X now"), `football(topic?)`, `tech()` (choices), `maths()` (typed grade 5-6 manager maths). First option is right; Ask shuffles.
-- `football/football.js`: `#penalty` (Ask question first → aim speed 0.45 if first try; `.pk-tap` twice; keeper reads the shot 34%; defend with `.pk-dives button[data-z]`; 5 each then sudden death), `#brain` (10), `#manager` (8 typed), `#reflex` (`.rx-zone[data-z]`, red fakes).
-- `tech/tech.js`: `#code` (Coder striker), `#binary` (odd rounds build with `.bn-card`, even rounds read via Ask), `#cipher` (Caesar, shifts 1-5, `.cp-in`, `.cp-check`), `#quiz` (10 tech questions).
+- `football/football.js`: `#cup` (Cup Run: `CRESTS`, original `RIVALS` names only, `ROUNDS` with the rival's goal chance per attack; 6 Ask chances a match, first try = goal, `swaps` = counter-attack; draw → sudden-death penalties; `cup-trophies`), `#penalty` (Ask question first → aim speed 0.45 if first try; `.pk-tap` twice; keeper reads the shot 34%; defend with `.pk-dives button[data-z]`; 5 each then sudden death), `#brain` (10), `#manager` (8 typed), `#reflex` (`.rx-zone[data-z]`, red fakes).
+- `tech/tech.js`: `#code` (Coder striker), `#logic` (`gen(n, depth)` makes a random AND/OR/NOT circuit where every gate matters and at most half the switch settings light it; hook `.game-card.__lg = {g, n, evalG}`), `#binary` (odd rounds build with `.bn-card`, even rounds read via Ask), `#cipher` (Caesar, shifts 1-5, `.cp-in`, `.cp-check`), `#quiz` (10 tech questions).
 - Look: `body.arena` green theme in `shared/arena.css` (copied from Star Quest's menu styles), game styles in `nati/nati.css`.
 
 ## Dash Robot (`amen/dash/`)
@@ -195,7 +196,7 @@ Run these before every push.
    ```
    Serve the repo first (`python -m http.server 8765 --bind 127.0.0.1`). `hub-dash-test.cjs` checks the hub, breadcrumbs,
    every Dash section, and the exact Bluetooth bytes Dash receives, using a pretend Dash (fake `navigator.bluetooth`).
-   `quest-test.cjs` has a bot that plays all five Jump Quest worlds (takes about 2 minutes) and answers gates through `__ask`; if it gets stuck, the level is probably too hard for a child too. `smoke-test.cjs` also checks the room locks and the two-wrong-answers swap; `nati-test.cjs` covers every Football Club and Tech Lab game. Totals at v21: hub-dash 28, baby 36, quest 71, nati 40, smoke 33.
+   `quest-test.cjs` has a bot that plays all five Jump Quest worlds (takes about 2 minutes) and answers gates through `__ask`; if it gets stuck, the level is probably too hard for a child too. `smoke-test.cjs` also checks the room locks and the two-wrong-answers swap; `nati-test.cjs` covers every Football Club and Tech Lab game. Totals at v22: hub-dash 28, baby 39, quest 76, nati 47, smoke 33.
    Pass the live URL instead to test the deployed site. Any `FAIL` line, or any page error, makes it exit with code 1.
 3. **Screenshots** for any visual or layout change. Check at least iPhone 13 portrait and landscape (`devices['iPhone 13']`, `devices['iPhone 13 landscape']`) and 1280×720, then **look at the images**. Past layout bugs only showed up this way: a too-wide intro row in portrait, and step pictures cut off in landscape.
 
@@ -207,7 +208,7 @@ Testing gotchas:
 
 ## Publish
 
-1. Bump `CACHE` in `sw.js` (`home-games-vN` → `vN+1`; v21 on 2026-12-03). Otherwise installed copies keep old files.
+1. Bump `CACHE` in `sw.js` (`home-games-vN` → `vN+1`; v22 on 2026-12-03). Otherwise installed copies keep old files.
 2. Commit. Author identity is set repo-locally to `birr1979 <birr1979@users.noreply.github.com>`. End messages with the Co-Authored-By line from the session's attribution instructions.
 3. `git push origin HEAD:main` (HTTPS push works; `gh` is **not** signed in).
 4. Wait for the Pages run and check the live site:

@@ -27,7 +27,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await shot(page, 'nati-page');
   await page.click('[data-app="football"]');
   await page.waitForSelector('.quest-tile');
-  check('Football Club: 4 games', (await page.locator('.quest-tile').count()) === 4);
+  check('Football Club: 5 games', (await page.locator('.quest-tile').count()) === 5);
   check('breadcrumb Home › Nati › Football Club', /Home.*Nati.*Football Club/.test(await page.textContent('#crumbs')));
   await shot(page, 'nati-football-menu');
 
@@ -90,6 +90,29 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await page.waitForSelector('.pk-ask', { timeout: 5000 });
   check('Penalty: kick 2 asks a new question', /Penalty 2/.test(await page.textContent('.pk-msg')));
 
+  // Cup Run: pick a crest, answer every chance first time, win 4 matches
+  await page.goto(`${BASE}nati/football/`);
+  await page.goto(`${BASE}nati/football/#cup`);
+  check('Cup Run: 6 crests to pick', (await page.locator('.cup-crest').count()) === 6);
+  await shot(page, 'nati-cup-intro');
+  const cupBefore = await stars();
+  await page.click('.cup-crest[data-i="0"]');
+  let matches = 0;
+  for (let step = 0; step < 80; step++) {
+    const h = await page.waitForSelector('.cup-q.ask, .cup-ask .go-btn', { timeout: 15000 });
+    if (await h.evaluate((e) => e.classList.contains('go-btn'))) {
+      if (/Next match/.test(await h.textContent())) { matches++; if (matches === 1) await shot(page, 'nati-cup-through'); await h.click(); continue; }
+      break;
+    }
+    if (step === 1) await shot(page, 'nati-cup-match');
+    await answer(page, '.cup-q');
+    await page.waitForFunction((e) => !document.contains(e), h, { timeout: 8000 });
+  }
+  const cupText = await page.textContent('.cup-ask');
+  check('Cup Run: answering first time wins the cup', /CHAMPIONS/.test(cupText) && matches === 3, `${matches} wins before the final · ${cupText.slice(0, 80)}`);
+  check('Cup Run: trophy saved and 3 stars', (await page.evaluate(() => window.__arena.store.get('cup-trophies', 0))) === 1 && (await stars()) === cupBefore + 3);
+  await shot(page, 'nati-cup-win');
+
   // Keeper Reflex starts and shows shots
   await page.goto(`${BASE}nati/football/`);
   await page.goto(`${BASE}nati/football/#reflex`);
@@ -103,7 +126,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await page.goto(`${BASE}nati/`);
   await page.click('[data-app="tech"]');
   await page.waitForSelector('.quest-tile');
-  check('Tech Lab: 4 games', (await page.locator('.quest-tile').count()) === 4);
+  check('Tech Lab: 5 games', (await page.locator('.quest-tile').count()) === 5);
   check('breadcrumb Home › Nati › Tech Lab', /Home.*Nati.*Tech Lab/.test(await page.textContent('#crumbs')));
   await shot(page, 'nati-tech-menu');
   check('Tech Lab shares stars with Football Club', (await stars()) > 0);
@@ -169,6 +192,34 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   }
   await page.waitForSelector('.result');
   check('Secret Codes: 5 of 6 cracked first time', /5\s*of 6/.test(await page.textContent('.result')), await page.textContent('.result'));
+
+  // Logic Gates: work out the switches; 2 failed tests → a new circuit
+  await page.goto(`${BASE}nati/tech/`);
+  await page.goto(`${BASE}nati/tech/#logic`);
+  await page.click('.go-btn');
+  const solve = (wantOn) => page.evaluate((want) => {
+    const { g, n, evalG } = document.querySelector('.game-card').__lg;
+    for (let m = 0; m < 2 ** n; m++) { const v = [...Array(n)].map((_, i) => !!(m & (1 << i))); if (evalG(g, v) === want) return v; }
+    return null;
+  }, wantOn);
+  const setSw = async (v) => { for (let i = 0; i < v.length; i++) { const on = await page.evaluate((k) => document.querySelectorAll('.lg-sw')[k].classList.contains('on'), i); if (on !== v[i]) await page.click(`.lg-sw[data-i="${i}"]`); } };
+  for (let r = 1; r <= 10; r++) {
+    await page.waitForFunction((n) => new RegExp(`Circuit ${n} / 10`).test(document.querySelector('.sg-top')?.textContent || '') && !document.querySelector('.lg-bulb.lit'), r);
+    if (r === 1) {
+      const g1 = await page.innerHTML('.lg-expr');
+      check('Logic Gates: the circuit has gates', /lg-gate/.test(g1));
+      const off = await solve(false);
+      await setSw(off); await page.click('.lg-test'); await page.waitForTimeout(150); await page.click('.lg-test');
+      check('Logic Gates: 2 failed tests say No guessing', /No guessing/.test(await page.textContent('.lg-msg')));
+      await page.waitForFunction((old) => document.querySelector('.lg-expr') && document.querySelector('.lg-expr').innerHTML !== old, g1, { timeout: 5000 }).catch(() => {});
+      check('…and bring a new circuit, still circuit 1', /Circuit 1 \/ 10/.test(await page.textContent('.sg-top')));
+    }
+    await setSw(await solve(true));
+    if (r === 8) await shot(page, 'nati-logic');
+    await page.click('.lg-test');
+  }
+  await page.waitForSelector('.result');
+  check('Logic Gates: 9 of 10 first test', /9\s*of 10/.test(await page.textContent('.result')), await page.textContent('.result'));
 
   // Tech Quiz
   await page.goto(`${BASE}nati/tech/`);

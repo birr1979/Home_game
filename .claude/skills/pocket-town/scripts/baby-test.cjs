@@ -38,7 +38,7 @@ const spy = () => {
   check('Amen page lists Baby Learn first', (await page.getAttribute('.tile >> nth=0', 'data-app')) === 'baby');
   await page.click('[data-app="baby"]');
   await page.waitForSelector('.cat');
-  check('15 things to learn on the launch screen', (await page.locator('.cat').count()) === 15);
+  check('16 things to learn on the launch screen', (await page.locator('.cat').count()) === 16);
   check('breadcrumb Home › Baby Learn', /Home.*Amen.*Baby Learn/.test(await page.textContent('#menuCrumbs')));
   await page.waitForTimeout(900);
   await shot(page, 'baby-menu');
@@ -85,6 +85,16 @@ const spy = () => {
   check('letters start with Aa for apple', (await page.textContent('#card .big')) === 'Aa' && /A is for apple/.test(await said()));
   await page.waitForTimeout(700);
   await shot(page, 'baby-letters');
+  // Peekaboo: hands hide the picture, a tap opens them, the next tap brings a new hidden one
+  await page.goto(`${BASE}amen/baby/#peek`);
+  await page.waitForSelector('#card.peek.hidden');
+  check('Peekaboo: picture starts hidden', (await page.textContent('#card .word')) === 'Where is it?' && (await said()) === 'Where is it?');
+  await shot(page, 'baby-peek-hidden');
+  await page.waitForTimeout(700); await page.mouse.click(640, 400); await page.waitForTimeout(700);
+  check('Peekaboo: a tap uncovers it and says Peekaboo', await page.evaluate(() => document.querySelector('#card').classList.contains('found')) && /^Peekaboo! /.test(await said()), await said());
+  await shot(page, 'baby-peek-found');
+  await page.mouse.click(640, 400); await page.waitForTimeout(300);
+  check('Peekaboo: the next tap hides a new one', await page.evaluate(() => document.querySelector('#card').classList.contains('hidden')));
   await page.goto(`${BASE}amen/baby/#look`);
   await page.waitForSelector('#card svg');
   check('Look & See shows a black and white picture', (await page.locator('#card .pic svg').count()) === 1);

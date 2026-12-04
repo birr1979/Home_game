@@ -134,7 +134,7 @@ const LOOK = [
   ['Waves', [45, 100, 155].map((y) => `<path d="M0 ${y}q25-28 50 0t50 0 50 0 50 0" fill="none" stroke="${B}" stroke-width="14"/>`).join('')],
 ].map(([w, body]) => ({ svg: `<svg viewBox="0 0 200 200">${body}</svg>`, w, bg: '#fff', fg: '#111', s: `${w}!`, quiet: true }));
 
-// Menu tiles. kind: 'cards' (flash cards), 'party' (tap anywhere) or 'songs' (lullabies).
+// Menu tiles. kind: 'cards' (flash cards), 'peek' (peekaboo: tap to uncover, tap again for the next), 'party' (tap anywhere) or 'songs' (lullabies).
 const CATEGORIES = [
   { id: 'animals', icon: '🐮', title: 'Animals', color: '#ffd166', cards: ANIMALS },
   { id: 'colours', icon: '🎨', title: 'Colours', color: '#ff8fb8', cards: COLOURS },
@@ -148,6 +148,7 @@ const CATEGORIES = [
   { id: 'nature', icon: '🌈', title: 'Nature', color: '#7ee89a', cards: NATURE },
   { id: 'robots', icon: '🤖', title: 'Robots & AI', color: '#6fd0ff', cards: ROBOTS },
   { id: 'look', icon: '🦓', title: 'Look & See', color: '#e9e9ee', cards: LOOK, note: 'black & white' },
+  { id: 'peek', icon: '🙈', title: 'Peekaboo', color: '#ffb3c7', kind: 'peek', cards: ANIMALS },
   { id: 'party', icon: '🎉', title: 'Tap Party', color: '#ffe45c', kind: 'party' },
   { id: 'songs', icon: '🌙', title: 'Lullabies', color: '#9aa8ff', kind: 'songs' },
   { id: 'mix', icon: '🎁', title: 'Surprise!', color: '#ff9e7a', kind: 'mix' },

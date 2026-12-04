@@ -2,6 +2,7 @@
 //   Flash Words   – a word flashes, then pick it from look-alikes (word recognition speed)
 //   True or Silly – read a sentence and decide fast (reading fluency + thinking)
 //   Fill the Gap  – choose the word that fits the sentence (vocabulary in context)
+//   Spelling Bee  – hear a word, type it on a letter keyboard (no choices to guess from)
 //   Story Time    – read a short story, see words per minute, answer 3 questions (comprehension)
 // Content is original. In every multiple-choice item the FIRST option is the right one; the games shuffle them.
 const Reading = (() => {
@@ -184,6 +185,31 @@ const Reading = (() => {
         ['What was the treasure for?', 'Bird watching with Grandpa', 'Buying apples', 'Watering flowers']],
     },
   ];
+
+
+  // Spelling Bee: grade-4 words with a sentence (___ is the word).
+  const SPELL = [
+    ['because', 'I wore a coat ___ it was cold.'], ['friend', 'My best ___ sits next to me.'], ['answer', 'Write your ___ on the line.'],
+    ['beautiful', 'The garden looks ___ in spring.'], ['different', 'Each snowflake is ___ from the others.'], ['enough', 'Do we have ___ chairs for everyone?'],
+    ['favorite', 'Blue is my ___ color.'], ['important', 'Sleep is ___ for a growing brain.'], ['library', 'We borrowed books from the ___.'],
+    ['science', 'In ___ class we grew bean plants.'], ['surprise', 'The party was a big ___.'], ['together', 'We built the tower ___.'],
+    ['weather', 'The ___ today is sunny and warm.'], ['probably', 'It will ___ rain tomorrow.'], ['answered', 'She ___ every question.'],
+    ['believe', 'I ___ you can do it.'], ['caught', 'The keeper ___ the ball.'], ['thought', 'I ___ about the puzzle all day.'],
+    ['through', 'The train went ___ the tunnel.'], ['minute', 'Wait one ___, please.'], ['question', 'Raise your hand to ask a ___.'],
+    ['special', 'Today is a ___ day.'], ['strength', 'Lifting the box took all my ___.'], ['straight', 'Draw a ___ line with a ruler.'],
+    ['travel', 'We will ___ by plane.'], ['unusual', 'We saw an ___ bird with a long tail.'], ['various', 'The shop sells ___ kinds of bread.'],
+    ['village', 'The small ___ had one school.'], ['whisper', 'Please ___ in the library.'], ['island', 'The boat sailed to the ___.'],
+    ['knowledge', 'Reading gives you ___.'], ['laughed', 'Everyone ___ at the funny joke.'], ['machine', 'The ___ makes ice cream.'],
+    ['neighbor', 'Our ___ has a friendly dog.'], ['ocean', 'Whales swim in the ___.'], ['people', 'Many ___ came to the fair.'],
+    ['quietly', 'The cat walked ___ across the floor.'], ['rhythm', 'Clap to the ___ of the song.'], ['scissors', 'Cut the paper with ___.'],
+    ['tomorrow', 'We have a test ___.'], ['usually', 'I ___ walk to school.'], ['vegetable', 'A carrot is a ___.'],
+    ['Wednesday', 'Art class is on ___.'], ['February', 'The shortest month is ___.'], ['restaurant', 'We ate dinner at a ___.'],
+    ['necessary', 'A helmet is ___ when you ride a bike.'], ['calendar', 'Mark the date on the ___.'], ['separate', 'Keep the red and blue beads ___.'],
+    ['remember', 'I always ___ my homework.'], ['heard', 'I ___ a bird singing.'], ['early', 'We woke up ___ for the trip.'],
+    ['learn', 'I love to ___ new things.'], ['written', 'The note was ___ in pencil.'], ['piece', 'May I have a ___ of cake?'],
+    ['bicycle', 'She rode her ___ to the park.'], ['adventure', 'The hike was a real ___.'], ['explore', 'Let us ___ the forest.'],
+    ['measure', 'Use a ruler to ___ the leaf.'], ['treasure', 'The map showed where the ___ was buried.'], ['instead', 'Let us read ___ of watching TV.'],
+  ].map(([w, s]) => [w.toLowerCase(), s]);
 
   function create(h) {
     const { el, sfx, award, store, speak, rand, shuffle } = h;
@@ -503,13 +529,118 @@ const Reading = (() => {
       return () => { clearInterval(tick); clearInterval(pacer); timers.forEach(clearTimeout); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
     }
 
+    /* ---------- Spelling Bee: hear a word, type it (nothing to guess from) ---------- */
+    function startSpell(view) {
+      const box = el('div', 'game-card sb-card');
+      view.append(box);
+      const timers = [];
+      let onKey = null;
+      function intro() {
+        box.innerHTML = `<h2>Spelling Bee 🐝</h2>
+          <p class="note">Listen to the word, read the sentence, then <b>type</b> it. 10 words.</p>
+          <p class="note">🔊 hears it again. 🔤 shows the letters mixed up, but then that word earns no star.
+          Two wrong spellings and you get a new word. No guessing!</p>
+          <p class="note">Best: <b>${store.get('spell-best', 0)}</b> / 10</p><button class="go-btn">Start ▶</button>`;
+        box.querySelector('.go-btn').addEventListener('click', play);
+      }
+      function play() {
+        const pool = shuffle(SPELL);
+        let n = 0, first = 0;
+        box.innerHTML = `<div class="sg-top"><span class="sb-round"></span><span class="sb-first"></span></div>
+          <p class="sb-sentence"></p>
+          <div class="sb-tools"><button class="sb-hear">🔊 Hear it</button><button class="sb-mix">🔤 Mixed-up letters</button></div>
+          <p class="sb-letters" hidden></p>
+          <div class="sb-typed"></div>
+          <div class="sb-keys">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((r, i) => `<div>${[...r].map((c) => `<button data-k="${c}">${c}</button>`).join('')}${i === 2 ? '<button data-k="back" class="wide" aria-label="Delete">⌫</button>' : ''}</div>`).join('')}
+          <div><button data-k="ok" class="ok">Check ✓</button></div></div>
+          <p class="sg-msg sb-msg"></p>`;
+        const $b = (s) => box.querySelector(s);
+        let word = '', said = '', typed = '', misses = 0, credit = true, busy = false;
+        const draw = () => {
+          $b('.sb-typed').innerHTML = [...word].map((_, i) => `<span class="${i === typed.length ? 'cur' : ''}">${typed[i] || ''}</span>`).join('')
+            + (typed.length > word.length ? `<span class="extra">${typed.slice(word.length)}</span>` : '');
+        };
+        const hear = () => speak(said);
+        function next(swap) {
+          const [w, s] = pool.shift() || pick(SPELL);
+          word = w; said = `${w}. ${s.replace('___', w)} ${w}.`;
+          typed = ''; misses = 0; credit = !swap; busy = false;
+          if (!swap) n++;
+          $b('.sb-round').textContent = `Word ${n} / 10`;
+          $b('.sb-first').textContent = `⭐ ${first}`;
+          $b('.sb-sentence').textContent = s.replace('___', '_'.repeat(Math.max(4, w.length)));
+          const mixed = shuffle([...w]).join('');
+          $b('.sb-letters').textContent = (mixed === w ? [...w].reverse().join('') : mixed).toUpperCase().split('').join(' ');
+          $b('.sb-letters').hidden = true;
+          $b('.sb-mix').disabled = false;
+          if (!swap) $b('.sb-msg').textContent = 'Listen, then spell it.';
+          box.__sb = { word }; // for tests
+          draw();
+          timers.push(setTimeout(hear, 350));
+        }
+        function check() {
+          if (busy || !typed) return;
+          if (typed === word) {
+            busy = true;
+            if (credit && misses === 0) first++;
+            sfx('right');
+            $b('.sb-typed').classList.add('right');
+            $b('.sb-msg').textContent = `Yes! ${word.toUpperCase()} ✨`;
+            timers.push(setTimeout(() => { $b('.sb-typed').classList.remove('right'); if (n >= 10) done(); else next(false); }, 1300));
+            return;
+          }
+          misses++; sfx('wrong');
+          const t = $b('.sb-typed'); t.classList.remove('wrong'); void t.offsetWidth; t.classList.add('wrong');
+          if (misses >= 2) {
+            busy = true;
+            $b('.sb-msg').innerHTML = `<b>🙅 No guessing!</b> It was spelled <b>${word.toUpperCase()}</b>. Here is a new word. Listen to every sound.`;
+            timers.push(setTimeout(() => next(true), 3200));
+          } else {
+            $b('.sb-msg').textContent = 'Not quite. Say it slowly in your head, sound by sound. 🔍';
+            typed = ''; draw();
+          }
+        }
+        function key(k) {
+          if (busy) return;
+          if (k === 'back') typed = typed.slice(0, -1);
+          else if (k === 'ok') return check();
+          else if (typed.length < word.length + 3) { typed += k; sfx('tick'); }
+          draw();
+        }
+        box.querySelectorAll('.sb-keys button').forEach((b) => b.addEventListener('click', () => key(b.dataset.k)));
+        $b('.sb-hear').addEventListener('click', hear);
+        $b('.sb-mix').addEventListener('click', () => { credit = false; $b('.sb-letters').hidden = false; $b('.sb-mix').disabled = true; });
+        onKey = (e) => {
+          if (e.key === 'Enter') key('ok');
+          else if (e.key === 'Backspace') key('back');
+          else if (/^[a-z]$/i.test(e.key)) key(e.key.toLowerCase());
+          else return;
+          e.preventDefault();
+        };
+        addEventListener('keydown', onKey);
+        function done() {
+          removeEventListener('keydown', onKey); onKey = null;
+          const got = first >= 9 ? 3 : first >= 6 ? 2 : 1;
+          award(got, 'Spelling Bee'); sfx('win');
+          if (first > store.get('spell-best', 0)) store.set('spell-best', first);
+          box.innerHTML = `<h2>${'⭐'.repeat(got)}</h2><p class="result"><b>${first}</b> of 10 spelled right first time.</p>
+            <p class="note">${first === 10 ? 'Perfect spelling! Queen Bee! 👑🐝' : 'Tricky words get easier every time you practise them.'}</p><button class="go-btn">Play again ↻</button>`;
+          box.querySelector('.go-btn').addEventListener('click', play);
+        }
+        next(false);
+      }
+      intro();
+      return () => { timers.forEach(clearTimeout); if (onKey) removeEventListener('keydown', onKey); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+    }
+
     return [
       { id: 'flash', group: 'Reading', icon: '⚡', title: 'Flash Words', skill: 'Read faster', color: '#ffe066', blurb: 'A word flashes. Catch it before it\'s gone!', start: startFlash },
       { id: 'truesilly', group: 'Reading', icon: '✅', title: 'True or Silly?', skill: 'Read and think fast', color: '#b8f0c8', blurb: 'Read a sentence: is it true or silly? 60 seconds!', start: startTrueSilly },
       { id: 'gap', group: 'Reading', icon: '🧩', title: 'Fill the Gap', skill: 'Word meaning', color: '#ffc8dd', blurb: 'Pick the word that makes the sentence work', start: startGap },
+      { id: 'spell', group: 'Reading', icon: '🐝', title: 'Spelling Bee', skill: 'Spelling', color: '#fff3b0', blurb: 'Hear a word and type it. No choices, no guessing!', start: startSpell },
       { id: 'story', group: 'Reading', icon: '📖', title: 'Story Time', skill: 'Understanding', color: '#bde0fe', blurb: 'Read a short story, check your speed, answer 3 questions', start: startStory },
     ];
   }
 
-  return { create, LOOKALIKES, TRUE, SILLY, GAPS, STORIES };
+  return { create, LOOKALIKES, TRUE, SILLY, GAPS, STORIES, SPELL };
 })();
