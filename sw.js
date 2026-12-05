@@ -1,5 +1,5 @@
 // Offline support. Bump CACHE whenever you change any file.
-const CACHE = 'home-games-v24';
+const CACHE = 'home-games-v25';
 const ASSETS = [
   './',
   './index.html',
@@ -39,6 +39,13 @@ const ASSETS = [
   './maki/quest/jump.js',
   './maki/quest/reading.js',
   './maki/quest/maths.js',
+  './maki/maki.css',
+  './maki/books/',
+  './maki/books/index.html',
+  './maki/books/books.js',
+  './maki/music/',
+  './maki/music/index.html',
+  './maki/music/music.js',
   './maki/town/',
   './maki/town/index.html',
   './maki/town/style.css',
@@ -53,6 +60,9 @@ const ASSETS = [
   './nati/tech/',
   './nati/tech/index.html',
   './nati/tech/tech.js',
+  './nati/school/',
+  './nati/school/index.html',
+  './nati/school/school.js',
 ];
 
 self.addEventListener('install', (event) => {

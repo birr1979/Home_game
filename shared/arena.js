@@ -197,6 +197,7 @@ const Arena = (() => {
         }
         view.append(grid);
       }
+      if (cfg.menuExtra) cfg.menuExtra(view);
       if (cfg.intro) view.append(el('p', 'grown-ups', cfg.intro));
     }
 

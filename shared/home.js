@@ -3,6 +3,116 @@
 // To add an app: make the folder, add it to the kid's apps below, and add its files to sw.js.
 'use strict';
 
+// Players: every kid (and a grown-up for testing) keeps their OWN progress on this device: stars, unlocked
+// levels, time used today. No login: pick who is playing on the Home page (an optional 4-digit PIN stops
+// swapping). It works by giving every saved key a player prefix ('p:maki:quest-stars'); keys that start with
+// 'hg-' (the player list, PINs, grown-up settings, Music songs) are shared by everyone.
+const PLAYERS = [
+  { id: 'amen', name: 'Amen', icon: '👶' }, { id: 'maki', name: 'Maki', icon: '🌟' },
+  { id: 'nati', name: 'Nati', icon: '⚽' }, { id: 'grownup', name: 'Grown-up', icon: '🔑' },
+];
+const Players = (() => {
+  const P = Storage.prototype, raw = { get: P.getItem, set: P.setItem, remove: P.removeItem };
+  const ls = (() => { try { return window.localStorage; } catch (_) { return null; } })();
+  const rget = (k) => { try { return raw.get.call(ls, k); } catch (_) { return null; } };
+  const rset = (k, v) => { try { raw.set.call(ls, k, v); } catch (_) {} };
+  const rdel = (k) => { try { raw.remove.call(ls, k); } catch (_) {} };
+  const valid = (id) => PLAYERS.some((p) => p.id === id);
+  let active = valid(rget('hg-player')) ? rget('hg-player') : null;
+  const scoped = (k) => (String(k).startsWith('hg-') || !active ? k : `p:${active}:${k}`);
+  P.getItem = function (k) { return this === ls ? raw.get.call(this, scoped(k)) : raw.get.call(this, k); };
+  P.setItem = function (k, v) { return this === ls ? raw.set.call(this, scoped(k), v) : raw.set.call(this, k, v); };
+  P.removeItem = function (k) { return this === ls ? raw.remove.call(this, scoped(k)) : raw.remove.call(this, k); };
+
+  // Progress saved before players existed (kids and grown-up testing mixed together) goes to the Grown-up,
+  // so the kids start clean and nothing a grown-up unlocked while testing carries over to them.
+  if (ls && !rget('hg-migrated')) {
+    const old = [];
+    for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && !k.startsWith('hg-') && !k.startsWith('p:')) old.push(k); }
+    for (const k of old) { rset(`p:grownup:${k}`, rget(k)); rdel(k); }
+    rset('hg-migrated', '1');
+  }
+
+  const pinHash = (pin) => [...`hg${pin}`].reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381).toString(36);
+  const pins = () => { try { return JSON.parse(rget('hg-pins')) || {}; } catch (_) { return {}; } };
+  const hasPin = (id) => !!pins()[id];
+  function setPin(id, pin) { const p = pins(); if (pin) p[id] = pinHash(pin); else delete p[id]; rset('hg-pins', JSON.stringify(p)); }
+  const pinOk = (id, pin) => pins()[id] === pinHash(pin);
+
+  // A 4-digit PIN pad. Resolves with the PIN, or null if closed.
+  function askPin(title) {
+    return new Promise((resolve) => {
+      const o = document.createElement('div');
+      o.className = 'hg-pin';
+      o.innerHTML = `<div><p class="hg-pin-title"></p><div class="hg-pin-dots"><i></i><i></i><i></i><i></i></div>
+        <div class="hg-pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}
+        <button data-k="x" aria-label="Close">✕</button><button data-k="0">0</button><button data-k="b" aria-label="Delete">⌫</button></div></div>`;
+      o.querySelector('.hg-pin-title').textContent = title;
+      let v = '';
+      const dots = () => o.querySelectorAll('.hg-pin-dots i').forEach((d, i) => d.classList.toggle('on', i < v.length));
+      o.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.k;
+        if (k === 'x') { o.remove(); resolve(null); return; }
+        if (k === 'b') v = v.slice(0, -1); else if (v.length < 4) v += k;
+        dots();
+        if (v.length === 4) setTimeout(() => { o.remove(); resolve(v); }, 150);
+      }));
+      document.body.append(o);
+    });
+  }
+  function shake(text) {
+    const t = document.createElement('div');
+    t.className = 'hg-pin-msg'; t.textContent = text;
+    document.body.append(t); setTimeout(() => t.remove(), 2200);
+  }
+  // Switch to a player, asking for their PIN if they have one. The Grown-up must make a PIN the first time.
+  async function choose(id) {
+    if (!valid(id)) return false;
+    if (id === active) return true;
+    if (id === 'grownup' && !hasPin('grownup')) {
+      const a = await askPin('Grown-up: make a 4-digit PIN');
+      if (!a) return false;
+      const b = await askPin('Type the same PIN again');
+      if (a !== b) { shake('The PINs were different. Try again.'); return false; }
+      setPin('grownup', a);
+    } else if (hasPin(id)) {
+      const pin = await askPin(`${PLAYERS.find((p) => p.id === id).name}: type your PIN`);
+      if (pin == null) return false;
+      if (!pinOk(id, pin)) { shake('Wrong PIN 🙅'); return false; }
+    }
+    rset('hg-player', id);
+    active = id;
+    return true;
+  }
+  // Wipe one player's progress (grown-up settings).
+  function reset(id) {
+    const ks = [];
+    for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (k && k.startsWith(`p:${id}:`)) ks.push(k); }
+    ks.forEach(rdel);
+  }
+  const root = (() => { const s = document.currentScript && document.currentScript.src; return s ? s.replace(/shared\/home\.js.*$/, '') : '/'; })();
+  // Every page except Home needs a player: without one, go to Home to pick.
+  const isHome = () => { const here = location.pathname.replace(/index\.html$/, ''); try { return here === new URL(root).pathname; } catch (_) { return true; } };
+  if (!active && !isHome() && location.protocol !== 'file:') location.replace(`${root}?pick`);
+  return {
+    active: () => active, info: () => PLAYERS.find((p) => p.id === active) || null, isGrownup: () => active === 'grownup',
+    choose, hasPin, setPin, askPin, pinOk, reset, root, list: PLAYERS,
+    setting: (k, d) => { const v = rget(`hg-${k}`); return v == null ? d : v; }, setSetting: (k, v) => rset(`hg-${k}`, String(v)),
+  };
+})();
+(() => {
+  // Player chooser styles, shared by every page.
+  const s = document.createElement('style');
+  s.textContent = `.hg-pin{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(20,12,40,.8)}
+.hg-pin>div{width:min(92vw,330px);padding:22px;border-radius:28px;background:#fff;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.hg-pin-title{margin:0 0 12px;font:900 20px system-ui,sans-serif;color:#2b2140}
+.hg-pin-dots{display:flex;gap:14px;justify-content:center;margin-bottom:14px}.hg-pin-dots i{width:18px;height:18px;border-radius:50%;border:3px solid #7a4cc2}.hg-pin-dots i.on{background:#7a4cc2}
+.hg-pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.hg-pin-pad button{height:62px;border:0;border-radius:18px;background:#f1ecff;color:#2b2140;font:900 26px system-ui,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.14);cursor:pointer}
+.hg-pin-msg{position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:95;padding:12px 20px;border-radius:999px;background:#e0436b;color:#fff;font:900 18px system-ui,sans-serif}
+.crumb.crumb-player{margin-left:14px;background:#fff3b0;color:#4a2b00;border:3px solid #fff}.crumb-player .crumb-label::after{content:' ⇄';opacity:.6}`;
+  document.head.append(s);
+})();
+
 const KIDS = [
   {
     id: 'amen', name: 'Amen', icon: '👶', color: '#ff8fb8', blurb: 'Baby games and Dash the robot',
@@ -12,17 +122,20 @@ const KIDS = [
     ],
   },
   {
-    id: 'maki', name: 'Maki', icon: '🌟', color: '#ffd166', blurb: 'Adventures, reading, brain games and Pocket Town',
+    id: 'maki', name: 'Maki', icon: '🌟', color: '#ffd166', blurb: 'Adventures, books, music, brain games and Pocket Town',
     apps: [
       { id: 'quest', title: 'Star Quest', blurb: 'Jump, read, think and focus games', href: 'quest/', icon: '⭐', color: '#ffd166' },
       { id: 'town', title: 'Pocket Town', blurb: 'Play pretend: answer to open each room!', href: 'town/', icon: '🏡', color: '#a7e8a0', timeKey: 'maki:town' },
+      { id: 'books', title: 'Book Nook', blurb: 'Picture books with big words and read-to-me', href: 'books/', icon: '📚', color: '#ffc8dd' },
+      { id: 'music', title: 'Music Fun', blurb: 'Watch a song once, then sing and practise the words', href: 'music/', icon: '🎵', color: '#d9ccff' },
     ],
   },
   {
-    id: 'nati', name: 'Nati', icon: '⚽', color: '#7fe0a5', blurb: 'Football, coding and tech challenges',
+    id: 'nati', name: 'Nati', icon: '⚽', color: '#7fe0a5', blurb: 'Football, coding, school maths and ¡Español!',
     apps: [
       { id: 'football', title: 'Football Club', blurb: 'World Cup, cup run, penalties and daily challenges', href: 'football/', icon: '⚽', color: '#7fe0a5' },
       { id: 'tech', title: 'Tech Lab', blurb: 'Coding, typing, logic gates, secret codes and daily challenges', href: 'tech/', icon: '💻', color: '#9ad9ff' },
+      { id: 'school', title: 'School Fun', blurb: 'Grade 6-8 maths and science, plus ¡Español!', href: 'school/', icon: '🎒', color: '#ffe066' },
     ],
   },
 ];
@@ -76,6 +189,17 @@ function renderCrumbs(el, trail) {
     node.append(icon, label);
     el.append(node);
   });
+  const me = Players.info();
+  if (me && el.dataset.noPlayer == null) {
+    const chip = document.createElement('a');
+    chip.className = 'crumb crumb-player';
+    chip.href = `${Players.root}?pick`;
+    chip.title = 'Who is playing? Tap to switch';
+    chip.innerHTML = '<span class="crumb-icon" aria-hidden="true"></span><span class="crumb-label"></span>';
+    chip.firstChild.textContent = me.icon;
+    chip.lastChild.textContent = me.name;
+    el.append(chip);
+  }
 }
 
 function registerServiceWorker(path, scope) {
@@ -101,13 +225,20 @@ const PlayTime = (() => {
     return { date: day(), used: {} };
   }
   const save = (d) => { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (_) {} };
-  const limit = () => { const t = Number(localStorage.getItem('playtime-limit')); return t > 0 ? t : LIMIT; };
+  const limit = () => {
+    const t = Number(localStorage.getItem('playtime-limit'));
+    if (t > 0) return t;
+    const m = Number(Players.setting('limit-min', 0));
+    return m > 0 ? m * 60 : LIMIT;
+  };
   const used = (k) => load().used[k] || 0;
   const left = (k) => Math.max(0, limit() - used(k));
-  const locked = (k) => left(k) <= 0;
+  const free = () => Players.isGrownup(); // grown-ups testing are never locked
+  const locked = (k) => !free() && left(k) <= 0;
   const mins = (s) => Math.max(1, Math.ceil(s / 60));
   // Short text for a game tile: '' (not played yet), '⏱ 12 min left' or '🔒 Tomorrow'.
   function label(k) {
+    if (free()) return '';
     if (locked(k)) return '🔒 Again tomorrow';
     return used(k) >= 60 ? `⏱ ${mins(left(k))} min left today` : '';
   }
@@ -150,6 +281,7 @@ const PlayTime = (() => {
   }
   // Count time for k while it is played. onLock runs once when time is up. Returns stop().
   function track(k, name, onLock) {
+    if (free()) return () => {};
     let warned = left(k) <= WARN;
     const t = setInterval(() => {
       if (document.hidden || Date.now() - lastAct > 60000) return;

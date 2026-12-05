@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Book Nook</title>
+  <meta name="description" content="Picture books in 3 levels with big text and read-aloud.">
+  <meta name="theme-color" content="#7b5cff">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" type="image/png" href="../../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="../../shared/app.css">
+  <link rel="stylesheet" href="../../shared/crumbs.css">
+  <link rel="stylesheet" href="../../shared/ask.css">
+  <link rel="stylesheet" href="../../shared/arena.css">
+  <link rel="stylesheet" href="../maki.css">
+</head>
+<body class="arena maki-app">
+  <header class="topbar">
+    <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
+    <div class="quest-tools">
+      <span class="star-count" id="stars" role="status" aria-label="Stars">⭐ 0</span>
+      <button class="round-btn" id="mute" aria-label="Sound on or off">🔊</button>
+    </div>
+  </header>
+  <main id="view"></main>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="../../shared/home.js"></script>
+  <script src="../../shared/ask.js"></script>
+  <script src="../../shared/arena.js"></script>
+  <script src="books.js"></script>
+</body>
+</html>

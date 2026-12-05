@@ -26,6 +26,7 @@ const spy = () => {
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(spy);
+  await ctx.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'amen'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   const word = () => page.textContent('#card .word');
@@ -141,6 +142,7 @@ const spy = () => {
   for (const [name, dev] of [['iphone-portrait', devices['iPhone 13']], ['iphone-landscape', devices['iPhone 13 landscape']]]) {
     const c = await browser.newContext({ ...dev });
     await c.addInitScript(spy);
+    await c.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'amen'); });
     const p = await c.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     await p.goto(`${BASE}amen/baby/`);

@@ -86,3 +86,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .panel h2 { margin: 0 0 10px; font: 900 22px/1.2 system-ui, sans-serif; }
 .panel h3 { margin: 18px 0 8px; font: 800 14px/1 system-ui, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .note { margin: 0 0 12px; color: var(--muted); font-weight: 600; font-size: 15px; }
+
+/* ---------- Players (Home page) ---------- */
+.tile.hg-me { outline: 5px solid #ffd23f; outline-offset: 3px; }
+.hg-grown { text-align: center; margin: 18px 0; }
+.hg-grown-btn { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .85); color: #4a3a6b; font: 800 17px system-ui, sans-serif; cursor: pointer; }
+.hg-panel { max-width: 720px; margin: 10px auto 30px; padding: 20px; border-radius: 24px; background: #fff; color: #2b2140; font: 600 17px system-ui, sans-serif; }
+.hg-panel h2 { margin: 0 0 8px; } .hg-panel h3 { margin: 16px 0 8px; font-size: 18px; }
+.hg-row, .hg-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.hg-line { margin: 6px 0; } .hg-line span { min-width: 120px; font-weight: 800; }
+.hg-panel button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #f1ecff; color: #2b2140; font: 800 16px system-ui, sans-serif; cursor: pointer; }
+.hg-panel button.on { background: #7a4cc2; color: #fff; }
+.hg-panel .hg-done { margin-top: 16px; width: 100%; min-height: 56px; background: #ffd23f; font-size: 20px; }
+.hg-note { color: #6b5f8a; font-size: 15px; }

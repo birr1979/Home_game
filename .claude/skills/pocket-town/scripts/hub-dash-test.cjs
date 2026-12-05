@@ -25,19 +25,20 @@ const fakeBluetooth = () => {
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(fakeBluetooth);
+  await ctx.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'amen'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
 
   // Home hub
   await page.goto(BASE);
   check('hub shows 3 kids', (await page.locator('[data-kid]').count()) === 3);
-  check('hub breadcrumb is Home', (await page.textContent('#crumbs')).trim() === '🏠Home');
+  check('hub breadcrumb is Home (plus who is playing)', /^🏠Home/.test((await page.textContent('#crumbs')).trim()));
   if (OUT) await page.screenshot({ path: `${OUT}/hub-desktop.png` });
 
   // Into Pocket Town and back
   await page.click('[data-kid="maki"]');
   await page.waitForSelector('[data-app="town"]');
-  check('Maki page has Star Quest + Pocket Town', (await page.locator('[data-app]').count()) === 2);
+  check('Maki page has 4 apps', (await page.locator('[data-app]').count()) === 4);
   await page.click('[data-app="town"]');
   await page.waitForSelector('#playBtn');
   check('Pocket Town opens with breadcrumb', /Home.*Maki.*Pocket Town/.test(await page.textContent('#crumbs')));
@@ -130,6 +131,7 @@ const fakeBluetooth = () => {
   // Phones (no Bluetooth on iPhone: everything except Dash itself still works)
   for (const [name, dev] of [['iphone-portrait', devices['iPhone 13']], ['iphone-landscape', devices['iPhone 13 landscape']]]) {
     const c = await browser.newContext({ ...dev });
+    await c.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'amen'); });
     const p = await c.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     await p.goto(BASE);

@@ -14,6 +14,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   try { browser = await chromium.launch({ channel: 'msedge' }); } catch (_) { browser = await chromium.launch(); }
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript(quiet);
+  await ctx.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'nati'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   const shot = async (p, n) => { if (OUT) await p.screenshot({ path: `${OUT}/${n}.png` }); };
@@ -23,7 +24,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await page.goto(BASE);
   await page.click('[data-kid="nati"]');
   await page.waitForSelector('[data-app]');
-  check('Nati page has Football Club + Tech Lab', (await page.locator('[data-app]').count()) === 2);
+  check('Nati page has Football Club, Tech Lab, School Fun', (await page.locator('[data-app]').count()) === 3);
   await shot(page, 'nati-page');
   await page.click('[data-app="football"]');
   await page.waitForSelector('.quest-tile');
@@ -331,6 +332,7 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   for (const [name, dev] of [['iphone-portrait', devices['iPhone 13']], ['iphone-landscape', devices['iPhone 13 landscape']]]) {
     const c = await browser.newContext({ ...dev });
     await c.addInitScript(quiet);
+    await c.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'nati'); });
     const p = await c.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     const fits = async (label) => check(`${name}: ${label} has no sideways scroll`, !(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));

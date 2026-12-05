@@ -22,17 +22,59 @@
   </header>
 
   <h1 class="logo">Home <span>Games</span></h1>
-  <p class="tagline">Who is playing?</p>
-
+  <p class="tagline" id="hello">Who is playing?</p>
   <main class="tiles" id="games"></main>
-
+  <p class="hg-grown"><button id="grownBtn" class="hg-grown-btn">🔑 Grown-up</button></p>
+  <section class="hg-panel" id="panel" hidden></section>
   <script src="shared/home.js"></script>
   <script>
     'use strict';
-    renderCrumbs(document.getElementById('crumbs'), [{ icon: '🏠', label: 'Home' }]);
+    const $ = (s) => document.querySelector(s);
+    renderCrumbs($('#crumbs'), [{ icon: '🏠', label: 'Home' }]);
+    renderTiles($('#games'), KIDS.map((k) => ({ ...k, title: k.name, href: `${k.id}/` })), 'kid');
+    // Tapping a kid = "I am playing": switch to that player (PIN if they have one), then open their page.
+    document.querySelectorAll('[data-kid]').forEach((a) => {
+      if (a.dataset.kid === Players.active()) a.classList.add('hg-me');
+      a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (Players.isGrownup() || await Players.choose(a.dataset.kid)) location.href = a.href;
+      });
+    });
+    const me = Players.info();
+    $('#hello').textContent = !me ? 'Who is playing? Tap your name!' : me.id === 'grownup' ? '🔑 Grown-up mode: no time limits, progress kept apart from the kids.' : `Hi ${me.name}! ${me.icon} Tap your name to play.`;
+    $('#grownBtn').addEventListener('click', async () => { if (await Players.choose('grownup')) location.reload(); });
+    if (Players.isGrownup()) { $('#grownBtn').hidden = true; panel(); }
 
-    renderTiles(document.getElementById('games'), KIDS.map((k) => ({ ...k, title: k.name, href: `${k.id}/` })), 'kid');
-
+    function panel() {
+      const box = $('#panel');
+      box.hidden = false;
+      const kids = PLAYERS.filter((p) => p.id !== 'grownup');
+      const limit = Number(Players.setting('limit-min', 20));
+      box.innerHTML = `<h2>🔑 Grown-up settings</h2>
+        <h3>⏱ Time limit for each game, per day</h3>
+        <div class="hg-row">${[20, 25, 30].map((m) => `<button data-limit="${m}" class="${m === limit ? 'on' : ''}">${m} min</button>`).join('')}</div>
+        <h3>🔒 PINs (stop the kids playing as each other)</h3>
+        ${kids.map((k) => `<div class="hg-line"><span>${k.icon} ${k.name}</span><button data-pin="${k.id}">${Players.hasPin(k.id) ? 'Change PIN' : 'Set PIN'}</button>${Players.hasPin(k.id) ? `<button data-nopin="${k.id}">No PIN</button>` : ''}</div>`).join('')}
+        <div class="hg-line"><span>🔑 Grown-up</span><button data-pin="grownup">Change PIN</button></div>
+        <h3>🧹 Start fresh (wipes that player's stars and progress)</h3>
+        <div class="hg-row">${PLAYERS.map((k) => `<button data-reset="${k.id}">${k.icon} ${k.name}</button>`).join('')}</div>
+        <p class="hg-note">Each player's progress is saved on this device only. Kids pick their name on this page; the chip at the top right of every page shows who is playing.</p>
+        <button class="hg-done" id="leave">Done: let the kids play ▶</button>`;
+      box.querySelectorAll('[data-limit]').forEach((b) => b.addEventListener('click', () => { Players.setSetting('limit-min', b.dataset.limit); panel(); }));
+      box.querySelectorAll('[data-pin]').forEach((b) => b.addEventListener('click', async () => {
+        const id = b.dataset.pin, a = await Players.askPin('New 4-digit PIN');
+        if (!a) return;
+        const c = await Players.askPin('Type it again');
+        if (a === c) Players.setPin(id, a); else alert('The PINs were different.');
+        panel();
+      }));
+      box.querySelectorAll('[data-nopin]').forEach((b) => b.addEventListener('click', () => { Players.setPin(b.dataset.nopin, null); panel(); }));
+      box.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => {
+        const p = PLAYERS.find((x) => x.id === b.dataset.reset);
+        if (confirm(`Start fresh for ${p.name}? All their stars and progress on this device are wiped.`)) { Players.reset(p.id); alert(`${p.name} starts fresh.`); }
+      }));
+      $('#leave').addEventListener('click', () => { localStorage.removeItem('hg-player'); location.reload(); });
+    }
     registerServiceWorker('sw.js', './');
   </script>
 </body>

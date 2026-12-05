@@ -75,6 +75,31 @@ These are practice games, not a treatment for attention difficulties. Levels and
 `maki/quest/jump.js`, reading games and their content in `maki/quest/reading.js`, Times Tables in `maki/quest/maths.js`, everything else in `maki/quest/quest.js`.
 Shared questions are in `shared/questions.js` and the coding puzzles in `shared/coder.js`.
 
+## Players (no login)
+
+Each kid has their own progress on the device: stars, unlocked levels, time used today. Tap your name on the Home
+page to play as you; the chip at the top right of every page shows who is playing (tap it to switch).
+**🔑 Grown-up** (asks for a PIN, made the first time) has its own progress and no time limits, so testing never
+unlocks anything for the kids. Grown-up settings on the Home page: time limit per game (20 / 25 / 30 minutes),
+PINs for each kid (so they can't play as each other), and "start fresh" per player.
+Progress saved before players existed was moved to the Grown-up, so the kids start clean.
+
+## Book Nook and Music Fun (Maki)
+
+- **Book Nook**: 12 original picture books in 3 levels (Level 1 = one or two short sentences a page). A− / A+ text size,
+  🔊 Read to me, tap any word to hear it, then 3 no-guessing questions. Themes she loves: ice magic, an ocean voyager,
+  the singing Star Girls, a mermaid, a baking dragon.
+- **Music Fun**: watch a song's video **once** (inside the page, with a cover so there are no links to other YouTube
+  videos; it closes just before the end and says "Thanks Maki! Now practise the words"), then 🎤 Sing-along,
+  🧩 Missing word and 🔀 Line order. 4 original songs are built in. In Grown-up mode, add a song on the Music Fun menu:
+  title, the words (pasted from the official lyrics) and the official YouTube link. "Allow video again" resets it.
+
+## School Fun (Nati)
+
+Grade 6, 7 and 8 **maths** (made fresh every time; whole-number answers are typed) and **science**, plus **¡Español!**:
+Spanish Words, Fútbol en Español, Phrases, Números (type the number) and Listen & Choose (uses the device's Spanish voice).
+Today's Challenges work here too.
+
 ## Daily time limit and challenges
 
 - **20 minutes per game per day** (`PlayTime` in `shared/home.js`): after that the game locks until tomorrow with a

@@ -1,0 +1,51 @@
+/* Maki's Arena apps (Book Nook, Music Fun): purple-pink look on top of shared/arena.css. */
+body.arena.maki-app { background: radial-gradient(circle at 50% 0%, #9b7bff, #5b3cc4 55%, #2c1a66); }
+.maki-app .logo span { color: #ffd6f0; }
+.maki-app .quest-status .bar i { background: linear-gradient(90deg, #ff8fc8, #ffd23f); }
+.maki-app .go-btn { background: #ffd23f; }
+
+/* ---------- Book Nook ---------- */
+.bk-card { max-width: 900px; }
+.bk-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: var(--muted); }
+.bk-size { display: flex; gap: 6px; }
+.bk-size button { width: 56px; height: 48px; border: 0; border-radius: 14px; background: #f1ecff; color: #2b2140; font: 900 20px system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, .14); }
+.bk-art { font-size: clamp(64px, 16vw, 120px); line-height: 1.15; margin: 8px 0; }
+.bk-text { margin: 8px auto 16px; max-width: 800px; font-family: "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif; font-weight: 700; line-height: 1.5; color: #2b2140; letter-spacing: .02em; word-spacing: .12em; }
+.bk-text .w { cursor: pointer; border-radius: 8px; padding: 0 2px; }
+.bk-text .w.heard { background: #fff0a8; }
+.bk-nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.bk-nav button:not(.go-btn) { min-height: 60px; margin-top: 12px; padding: 0 20px; border: 0; border-radius: 999px; background: #f1ecff; color: #2b2140; font: 900 20px system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, .14); }
+.bk-nav button:disabled { opacity: .4; }
+a.go-btn { display: inline-flex; align-items: center; text-decoration: none; color: #4a2b00; }
+.bk-ask .ask-q { font-size: clamp(24px, 5vw, 32px); }
+
+/* ---------- Music Fun ---------- */
+.mu-card { max-width: 900px; }
+.mu-thanks { display: grid; gap: 10px; margin: 10px auto 16px; padding: 26px 18px; border-radius: 24px; background: linear-gradient(120deg, #ffd6f0, #fff3b0); animation: pop .5s; }
+.game-card .mu-thanks b { display: block; font: 900 clamp(34px, 8vw, 56px)/1.1 system-ui, sans-serif; color: #c2186b; }
+.game-card .mu-thanks span { display: block; font: 800 clamp(22px, 5vw, 30px)/1.3 system-ui, sans-serif; color: #2b2140; }
+.mu-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.mu-modes button { display: grid; gap: 4px; justify-items: center; padding: 14px 6px; border: 0; border-radius: 20px; background: #f1ecff; color: #2b2140; font: 900 18px system-ui, sans-serif; box-shadow: 0 5px 0 rgba(0, 0, 0, .14); cursor: pointer; }
+.mu-modes button:nth-child(2) { background: #ffe8c2; } .mu-modes button:nth-child(3) { background: #d6f5dd; }
+.mu-modes b { font-size: 40px; } .mu-modes span { font: 600 13px system-ui, sans-serif; color: #6b5f8a; }
+.mu-video { position: relative; width: 100%; max-width: 760px; margin: 8px auto; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #000; }
+.mu-video iframe, .mu-video #mu-player { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mu-cover { position: absolute; inset: 0; z-index: 2; } /* blocks taps on YouTube's own links */
+.mu-vctl { display: flex; gap: 10px; justify-content: center; align-items: center; }
+.mu-pause { margin-top: 12px; min-height: 60px; padding: 0 24px; border: 0; border-radius: 999px; background: #f1ecff; font: 900 22px system-ui, sans-serif; cursor: pointer; }
+.mu-lines { margin: 12px 0; font-family: "Comic Sans MS", "Chalkboard SE", system-ui, sans-serif; font-weight: 800; line-height: 1.35; }
+.mu-line { margin: 8px 0; padding: 8px 12px; border-radius: 16px; color: #b5abd0; transition: all .2s; }
+.mu-line.now { color: #2b2140; background: #fff3b0; transform: scale(1.03); }
+.mu-line.past { color: #8d84ad; font-size: .75em; }
+.mu-line .w { cursor: pointer; }
+.mu-ask .ask-q { font-size: clamp(22px, 5vw, 30px); }
+.mu-done { text-align: left; max-width: 620px; margin: 6px auto; padding-left: 1.6em; font: 800 20px system-ui, sans-serif; color: #1f8a46; }
+.mu-pool { display: grid; gap: 8px; max-width: 620px; margin: 0 auto; }
+.mu-chip { min-height: 54px; padding: 8px 14px; border: 0; border-radius: 16px; background: #f1ecff; color: #2b2140; font: 800 19px system-ui, sans-serif; text-align: left; box-shadow: 0 4px 0 rgba(0, 0, 0, .12); cursor: pointer; }
+.mu-chip.oops { background: #ffd9de; animation: shake .3s; }
+.mu-admin { max-width: 1100px; margin: 18px auto; text-align: left; }
+.mu-form { display: grid; gap: 8px; }
+.mu-form input, .mu-form textarea { width: 100%; padding: 10px 12px; border: 3px solid #e3dcf5; border-radius: 14px; font: 600 17px system-ui, sans-serif; -webkit-user-select: text; user-select: text; box-sizing: border-box; }
+.mu-err { color: #c0392b; font-weight: 800; min-height: 1.2em; margin: 0; }
+.mu-admin .hg-line button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: #f1ecff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
+@media (max-width: 560px) { .mu-modes b { font-size: 30px; } .mu-modes button { font-size: 15px; } }

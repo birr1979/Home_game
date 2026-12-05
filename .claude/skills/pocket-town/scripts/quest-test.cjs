@@ -69,6 +69,7 @@ function startBot() {
 
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(quiet);
+  await ctx.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'maki'); });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   const stars = () => page.evaluate(() => window.__quest.stars());
@@ -411,6 +412,7 @@ function startBot() {
   for (const [name, dev] of [['iphone-portrait', devices['iPhone 13']], ['iphone-landscape', devices['iPhone 13 landscape']]]) {
     const c = await browser.newContext({ ...dev });
     await c.addInitScript(quiet);
+    await c.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'maki'); });
     const p = await c.newPage();
     p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     const wide = () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);

@@ -5,7 +5,12 @@
 const { chromium } = require('playwright');
 
 const target = process.argv[2] || 'https://birr1979.github.io/Home_game/maki/town/';
-const unlockRooms = () => { const d = new Date(); localStorage.setItem('pocket-town-locks', JSON.stringify({ date: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, upTo: 5 })); };
+// Runs before the page's scripts, so it writes Maki's own (player-prefixed) key directly. See Players in shared/home.js.
+const unlockRooms = () => {
+  const d = new Date();
+  localStorage.setItem('hg-migrated', '1');
+  localStorage.setItem('p:maki:pocket-town-locks', JSON.stringify({ date: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, upTo: 5 }));
+};
 const { answer, wrong, info } = require('./ask-helper.cjs');
 
 (async () => {
@@ -15,6 +20,7 @@ const { answer, wrong, info } = require('./ask-helper.cjs');
   const ctx = await browser.newContext({ viewport: { width: 6000, height: 700 } });
   const page = await ctx.newPage();
   await page.addInitScript(unlockRooms);
+  await page.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'maki'); });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -182,6 +188,7 @@ const { answer, wrong, info } = require('./ask-helper.cjs');
     const sctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const sp = await sctx.newPage();
     await sp.addInitScript(unlockRooms);
+    await sp.addInitScript(() => { if (!localStorage.getItem('hg-player')) localStorage.setItem('hg-player', 'maki'); });
     sp.on('pageerror', (e) => errors.push(e.message));
     // Record what the voice is asked to say instead of speaking it.
     await sp.addInitScript(() => {
@@ -217,6 +224,7 @@ const { answer, wrong, info } = require('./ask-helper.cjs');
   // Room locks: a fresh day starts with only the bedroom open.
   {
     const lc = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await lc.addInitScript(() => { localStorage.setItem('hg-player', 'maki'); });
     const lp = await lc.newPage();
     lp.on('pageerror', (e) => errors.push(e.message));
     await lp.goto(target, { waitUntil: 'load' });
