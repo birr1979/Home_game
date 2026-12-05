@@ -75,6 +75,15 @@ These are practice games, not a treatment for attention difficulties. Levels and
 `maki/quest/jump.js`, reading games and their content in `maki/quest/reading.js`, Times Tables in `maki/quest/maths.js`, everything else in `maki/quest/quest.js`.
 Shared questions are in `shared/questions.js` and the coding puzzles in `shared/coder.js`.
 
+## Daily time limit and challenges
+
+- **20 minutes per game per day** (`PlayTime` in `shared/home.js`): after that the game locks until tomorrow with a
+  friendly "Time for something new!" card, so the kids move on instead of replaying one easy game. Time only counts
+  while the screen is on and touched in the last minute; a 5-minute warning shows first. Tiles show minutes left.
+  Calm Breath and the homework Focus Timer don't count. Pocket Town counts as one game.
+  Grown-ups can change the limit with `localStorage['playtime-limit']` (seconds).
+- **Today's Challenges** (Football Club and Tech Lab): 3 a day from different games. Each +2 ⭐; all 3 = +3 ⭐ and a 🎖️ medal.
+
 ## Football Club and Tech Lab (Nati)
 
 For an older kid who loves football and technology. Stars and badges (🥉 Rookie to 👑 Legend) are shared by both apps.

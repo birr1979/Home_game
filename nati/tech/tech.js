@@ -3,6 +3,7 @@
 
 Arena.start({
   prefix: 'nati',
+  appId: 'tech',
   kid: { icon: '⚽', name: 'Nati' },
   app: { icon: '💻', title: 'Tech Lab' },
   logo: 'Tech <span>Lab</span>',
@@ -10,8 +11,18 @@ Arena.start({
   badges: [[5, '🥉', 'Rookie'], [15, '🥈', 'First Team'], [30, '🥇', 'Captain'], [60, '🏆', 'Champion'], [100, '👑', 'Legend']],
   intro: 'For grown-ups: Code the Striker teaches sequences, planning and loops (×2, ×3 repeat blocks). Binary Bits shows how computers store numbers. '
     + 'Secret Codes is a Caesar cipher, the first step towards real cryptography. Stars are shared with Football Club.',
+  // Daily Challenges (3 a day, shared/arena.js). 'stars' = stars won in that game.
+  challenges: [
+    { id: 'code3', game: 'code', icon: '🤖', text: 'Get 3 ⭐ on a Code the Striker level', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'type12', game: 'typing', icon: '⌨️', text: 'Type 12+ words a minute with 95% right', test: (e) => e.type === 'typing' && e.wpm >= 12 && e.acc >= 95 },
+    { id: 'type100', game: 'typing', icon: '🎯', text: 'Finish a typing lesson with 100% right keys', test: (e) => e.type === 'typing' && e.acc >= 100 },
+    { id: 'logic3', game: 'logic', icon: '💡', text: 'Get 3 ⭐ in Logic Gates', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'binary3', game: 'binary', icon: '🔢', text: 'Get 3 ⭐ in Binary Bits', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'cipher3', game: 'cipher', icon: '🔐', text: 'Get 3 ⭐ in Secret Codes', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'quiz3', game: 'quiz', icon: '🧠', text: 'Get 3 ⭐ in the Tech Quiz', test: (e) => e.type === 'stars' && e.n >= 3 },
+  ],
   games(h) {
-    const { el, sfx, award, store, rand, shuffle, pick, quizRound } = h;
+    const { el, sfx, award, report, store, rand, shuffle, pick, quizRound } = h;
 
     /* ---------- Binary Bits ---------- */
     function startBinary(view) {
@@ -340,6 +351,7 @@ Arena.start({
           const got = acc >= 95 && wpm >= L.target ? 3 : acc >= 90 ? 2 : 1;
           const r = result(L.id);
           store.set(`type-${L.id}`, { stars: Math.max(r.stars, got), wpm: Math.max(r.wpm, wpm) });
+          report('typing', { lesson: L.id, wpm, acc });
           award(got, `Typing: ${L.title}`); sfx('win');
           const unlockedNow = got >= 2 && r.stars < 2 && i < LESSONS.length - 1;
           box.innerHTML = `<h2>${'⭐'.repeat(got)}</h2>

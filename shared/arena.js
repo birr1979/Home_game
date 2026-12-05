@@ -17,6 +17,7 @@ const Arena = (() => {
     const pick = (a) => a[rand(0, a.length - 1)];
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
+    let currentGame = null;
     // Sound
     let ctx = null, muted = store.get('muted', false);
     function audio() {
@@ -69,7 +70,9 @@ const Arena = (() => {
       t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
     }
-    function award(n, why) {
+    // give() adds stars; award() also tells Daily Challenges which game earned them.
+    function award(n, why) { give(n, why); if (n > 0) report('stars', { n }); }
+    function give(n, why) {
       if (n <= 0) return;
       const before = stars();
       store.set('stars', before + n);
@@ -78,6 +81,52 @@ const Arena = (() => {
       toast(`+${n} ⭐  ${why}`);
       const badge = BADGES.find(([need]) => before < need && stars() >= need);
       if (badge) setTimeout(() => { toast(`${badge[1]} New badge: ${badge[2]}!`, 3500); sfx('win'); }, 1400);
+    }
+
+    // Daily Challenges: 3 a day from cfg.challenges, each from a different game. Games tell us what happened via
+    // report(type, data) (award() reports 'stars' automatically). Each done = +2 ⭐; all 3 = +3 ⭐ and a 🎖️ medal.
+    //   cfg.challenges: [{ id, game, icon, text, test(e) }]   e = { type, game, ...data }
+    const CH = cfg.challenges || [];
+    const chalKey = `chal-${cfg.appId}`;
+    function challenges() {
+      const c = store.get(chalKey, {});
+      if (c.date === dayStr() && Array.isArray(c.ids)) return c;
+      let seed = [...(dayStr() + cfg.appId)].reduce((x, ch) => (x * 31 + ch.charCodeAt(0)) >>> 0, 11);
+      const order = CH.map((x) => x).sort((a, b) => a.id.localeCompare(b.id));
+      for (let i = order.length - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) >>> 0; const j = seed % (i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+      const ids = [], games = new Set();
+      for (const x of order) if (ids.length < 3 && !games.has(x.game)) { ids.push(x.id); games.add(x.game); }
+      const fresh = { date: dayStr(), ids, done: [] };
+      store.set(chalKey, fresh);
+      return fresh;
+    }
+    function report(type, data = {}) {
+      if (!CH.length) return;
+      const e = { type, game: currentGame, ...data }, c = challenges();
+      const hit = c.ids.map((id) => CH.find((x) => x.id === id)).filter((x) => x && !c.done.includes(x.id) && x.game === e.game && x.test(e));
+      if (!hit.length) return;
+      hit.forEach((x) => c.done.push(x.id));
+      store.set(chalKey, c);
+      const all = c.done.length === c.ids.length;
+      if (all) store.set('chal-medals', store.get('chal-medals', 0) + 1);
+      // Each completion pays out on its own (after the game's own star toast), so none is lost.
+      setTimeout(() => {
+        give(2 * hit.length, `🎯 Challenge done: ${hit[0].text}`);
+        sfx('win');
+        if (all) setTimeout(() => { give(3, '🎖️ All 3 challenges done today!'); sfx('win'); }, 2600);
+      }, 2600);
+    }
+    function challengeCard() {
+      const c = challenges(), items = c.ids.map((id) => CH.find((x) => x.id === id)).filter(Boolean);
+      const card = el('section', `mission chal${c.done.length === items.length ? ' complete' : ''}`);
+      const medals = store.get('chal-medals', 0);
+      card.innerHTML = `<div class="m-head"><b>🎯 Today's Challenges</b><span class="m-streak">${medals ? `🎖️ × ${medals}` : 'Win a 🎖️ medal!'}</span></div>
+        <div class="m-list chal-list">${items.map((x) => {
+          const done = c.done.includes(x.id), g = GAMES.find((y) => y.id === x.game);
+          return `<a class="m-item chal-item${done ? ' done' : ''}" href="#${x.game}" data-chal="${x.id}" style="--c:${g ? g.color : '#eee'}"><span class="m-icon">${done ? '✅' : x.icon}</span><span>${x.text}</span></a>`;
+        }).join('')}</div>
+        <p class="m-note">${c.done.length === items.length ? 'All done! New challenges tomorrow. 🌟' : `Each challenge +2 ⭐, all 3 = +3 ⭐ bonus and a 🎖️ (${c.done.length} / ${items.length} done)`}</p>`;
+      return card;
     }
 
     // A round of questions with the no-guessing rules (shared/ask.js). Stars depend on first-try answers.
@@ -118,7 +167,7 @@ const Arena = (() => {
       return () => { if (asker) asker.destroy(); };
     }
 
-    const h = { el, store, sfx, tone, speak, award, toast, rand, shuffle, pick, quizRound };
+    const h = { el, store, sfx, tone, speak, award, report, toast, rand, shuffle, pick, quizRound };
     const GAMES = cfg.games(h);
 
     function buildMenu(view) {
@@ -132,6 +181,7 @@ const Arena = (() => {
         + `<div class="today">Today: ⭐ ${starsToday()}</div>`;
       head.append(status);
       view.append(head);
+      if (CH.length) view.append(challengeCard());
       for (const group of cfg.groups) {
         view.append(el('h2', 'group-title', group));
         const grid = el('div', 'quest-grid');
@@ -139,6 +189,9 @@ const Arena = (() => {
           const a = el('a', `quest-tile${g.wide ? ' wide' : ''}`);
           a.href = `#${g.id}`; a.dataset.game = g.id; a.style.setProperty('--c', g.color);
           a.append(el('span', 'qt-icon', g.icon), el('span', 'qt-title', g.title), el('span', 'qt-skill', g.skill), el('span', 'qt-blurb', g.blurb));
+          const t = PlayTime.label(`${P}:${g.id}`);
+          if (t) a.append(el('span', 'pt-time', t));
+          if (PlayTime.locked(`${P}:${g.id}`)) a.classList.add('pt-locked');
           a.firstChild.setAttribute('aria-hidden', 'true');
           grid.append(a);
         }
@@ -149,6 +202,7 @@ const Arena = (() => {
 
     const crumbs = $('#crumbs'), view = $('#view');
     let cleanup = null;
+    PlayTime.css();
     function route() {
       if (cleanup) { cleanup(); cleanup = null; }
       const game = GAMES.find((g) => `#${g.id}` === location.hash);
@@ -158,8 +212,21 @@ const Arena = (() => {
       view.replaceChildren();
       view.className = game ? 'game-view' : '';
       document.title = game ? `${game.title} · ${cfg.app.title}` : cfg.app.title;
-      if (game) cleanup = game.start(view) || null;
-      else buildMenu(view);
+      currentGame = game ? game.id : null;
+      const key = game && `${P}:${game.id}`;
+      if (game && PlayTime.locked(key)) {
+        PlayTime.lockScreen(game.title, () => { location.hash = ''; });
+        currentGame = null;
+        view.className = '';
+        buildMenu(view);
+      } else if (game) {
+        const stopGame = game.start(view) || null;
+        const stopClock = PlayTime.track(key, game.title, () => {
+          if (cleanup) { cleanup(); cleanup = null; }
+          PlayTime.lockScreen(game.title, () => { location.hash = ''; });
+        });
+        cleanup = () => { stopClock(); if (stopGame) stopGame(); };
+      } else buildMenu(view);
       scrollTo(0, 0);
     }
     addEventListener('hashchange', route);
@@ -169,7 +236,7 @@ const Arena = (() => {
     showMute();
     $('#stars').textContent = `⭐ ${stars()}`;
     route();
-    window.__arena = { award, stars, GAMES, store };
+    window.__arena = { award, report, stars, GAMES, store, challenges, CH };
     registerServiceWorker('../../sw.js', '../../');
   }
   return { start };

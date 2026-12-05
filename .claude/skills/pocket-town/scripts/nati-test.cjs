@@ -28,6 +28,11 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   await page.click('[data-app="football"]');
   await page.waitForSelector('.quest-tile');
   check('Football Club: 6 games', (await page.locator('.quest-tile').count()) === 6);
+  check('Football Club: 3 Daily Challenges from 3 different games', (await page.locator('.chal-item').count()) === 3
+    && new Set(await page.$$eval('.chal-item', (a) => a.map((x) => x.getAttribute('href')))).size === 3);
+  // Switch today's challenges off while the games are tested, so bonus stars don't change the star counts.
+  await page.evaluate(() => { const d = new Date(), date = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    for (const app of ['football', 'tech']) localStorage.setItem(`nati-chal-${app}`, JSON.stringify({ date, ids: [], done: [] })); });
   check('breadcrumb Home › Nati › Football Club', /Home.*Nati.*Football Club/.test(await page.textContent('#crumbs')));
   await shot(page, 'nati-football-menu');
 
@@ -278,6 +283,48 @@ const quiet = () => { if (window.speechSynthesis) speechSynthesis.speak = () => 
   }
   await page.waitForSelector('.result');
   check('Tech Quiz: 10 of 10', /10\s*of 10/.test(await page.textContent('.result')));
+  // Daily Challenges: a real Football Brain 3 ⭐ completes one; all 3 give the bonus and a medal
+  await page.evaluate(() => { const d = new Date(), date = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    localStorage.setItem('nati-chal-football', JSON.stringify({ date, ids: ['brain3', 'cup-hat', 'pen-win'], done: [] })); });
+  await page.goto(`${BASE}nati/football/`);
+  check('Challenges: shown on the menu', (await page.$$eval('.chal-item', (a) => a.map((x) => x.dataset.chal))).join() === 'brain3,cup-hat,pen-win');
+  await shot(page, 'nati-challenges');
+  const chBefore = await stars();
+  await page.click('.chal-item[data-chal="brain3"]');
+  await page.click('.go-btn');
+  for (let k = 0; k < 10; k++) {
+    await page.waitForFunction((n) => new RegExp(`Question ${n} / 10`).test(document.querySelector('.sg-top')?.textContent || ''), k + 1);
+    await answer(page, '.fc-ask');
+  }
+  await page.waitForSelector('.result');
+  await page.waitForTimeout(3000);
+  check('Challenges: 3 ⭐ in Football Brain completes it (+3, +2 bonus)', (await stars()) === chBefore + 5, `${(await stars()) - chBefore}`);
+  await page.goto(`${BASE}nati/football/#cup`);
+  await page.evaluate(() => window.__arena.report('match', { me: 3, them: 1 }));
+  await page.goto(`${BASE}nati/football/#penalty`);
+  await page.evaluate(() => window.__arena.award(2, 'test'));
+  await page.waitForTimeout(5800);
+  await page.goto(`${BASE}nati/football/`);
+  check('Challenges: all 3 done = +2 each, +3 bonus and a medal', (await stars()) === chBefore + 5 + 2 + 2 + 2 + 3 && (await page.locator('.chal-item.done').count()) === 3
+    && (await page.evaluate(() => window.__arena.store.get('chal-medals', 0))) === 1, `${(await stars()) - chBefore}`);
+
+  // Daily time limit: 20 minutes on one game locks it until tomorrow
+  await page.evaluate(() => { const d = new Date(), date = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    localStorage.setItem('playtime', JSON.stringify({ date, used: { 'nati:reflex': 1200, 'nati:brain': 300 } })); });
+  await page.goto(`${BASE}nati/football/`);
+  check('Time limit: used-up game is locked on the menu', /pt-locked/.test(await page.getAttribute('[data-game="reflex"]', 'class')) && /tomorrow/.test(await page.textContent('[data-game="reflex"]')));
+  check('Time limit: minutes left shown on a played game', /15 min left/.test(await page.textContent('[data-game="brain"]')));
+  await page.click('[data-game="reflex"]');
+  check('Time limit: opening it shows the time-for-something-new card', await page.isVisible('.pt-lock') && !(await page.$('.rx-zone')));
+  await shot(page, 'nati-timelock');
+  await page.click('.pt-lock button');
+  check('…and its button goes back to the menu', (await page.locator('.quest-tile').count()) === 6);
+  await page.evaluate(() => localStorage.setItem('playtime-limit', '3'));
+  await page.goto(`${BASE}nati/football/#manager`);
+  for (let i = 0; i < 9 && !(await page.isVisible('.pt-lock')); i++) { await page.mouse.click(5, 400); await page.waitForTimeout(500); }
+  check('Time limit: the card appears while playing when time runs out', await page.isVisible('.pt-lock'));
+  await page.evaluate(() => { localStorage.removeItem('playtime-limit'); localStorage.removeItem('playtime'); });
+
   await ctx.close();
 
   // Phones

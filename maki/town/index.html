@@ -85,5 +85,12 @@
   <script src="../../shared/questions.js"></script>
   <script>renderCrumbs(document.getElementById('crumbs'), [{ icon: '🏠', label: 'Home', href: '../../' }, { icon: '🌟', label: 'Maki', href: '../' }, { icon: '🏡', label: 'Pocket Town' }]);</script>
   <script src="game.js"></script>
+  <script>
+    // 20 minutes of Pocket Town a day, then it locks until tomorrow (shared/home.js PlayTime).
+    (() => {
+      const K = 'maki:town', back = () => { location.href = '../'; }, lock = () => PlayTime.lockScreen('Pocket Town', back, 'Back to Maki ▶');
+      if (PlayTime.locked(K)) lock(); else PlayTime.track(K, 'Pocket Town', lock);
+    })();
+  </script>
 </body>
 </html>

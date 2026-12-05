@@ -3,6 +3,7 @@
 
 Arena.start({
   prefix: 'nati',
+  appId: 'football',
   kid: { icon: '⚽', name: 'Nati' },
   app: { icon: '⚽', title: 'Football Club' },
   logo: 'Football <span>Club</span>',
@@ -10,8 +11,22 @@ Arena.start({
   badges: [[5, '🥉', 'Rookie'], [15, '🥈', 'First Team'], [30, '🥇', 'Captain'], [60, '🏆', 'Champion'], [100, '👑', 'Legend']],
   intro: 'For grown-ups: questions follow the no-guessing rule. Maths answers are typed, choices unlock after a moment to read, '
     + 'and two wrong answers swap the question with no first-try star. Keeper Reflex trains quick reactions AND holding back on fake shots.',
+  // Daily Challenges (3 a day, shared/arena.js). 'stars' = stars won in that game; 'match' = a full-time score.
+  challenges: [
+    { id: 'brain3', game: 'brain', icon: '🧠', text: 'Get 3 ⭐ in Football Brain', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'manager3', game: 'manager', icon: '💼', text: 'Get 3 ⭐ in Manager Maths', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'pen-win', game: 'penalty', icon: '🥅', text: 'Win a Penalty Shootout', test: (e) => e.type === 'stars' && e.n >= 2 },
+    { id: 'pen-4', game: 'penalty', icon: '🎯', text: 'Win a shootout scoring 4 or more', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'reflex3', game: 'reflex', icon: '🧤', text: 'Get 3 ⭐ in Keeper Reflex', test: (e) => e.type === 'stars' && e.n >= 3 },
+    { id: 'cup-semi', game: 'cup', icon: '🏆', text: 'Reach the Cup Run semi-final', test: (e) => e.type === 'stars' && e.n >= 2 },
+    { id: 'cup-hat', game: 'cup', icon: '🎩', text: 'Score a hat-trick (3 goals) in a Cup Run match', test: (e) => e.type === 'match' && e.me >= 3 },
+    { id: 'cup-clean', game: 'cup', icon: '🧱', text: 'Win a Cup Run match without conceding', test: (e) => e.type === 'match' && e.me > e.them && e.them === 0 },
+    { id: 'wc-group', game: 'world', icon: '🌍', text: 'Win all 3 World Cup group matches', test: (e) => e.type === 'wcgroup' && e.wins === 3 },
+    { id: 'wc-semi', game: 'world', icon: '🌟', text: 'Reach the World Cup semi-final', test: (e) => e.type === 'stars' && e.n >= 2 },
+    { id: 'wc-big', game: 'world', icon: '💥', text: 'Win a World Cup match by 3 goals or more', test: (e) => e.type === 'match' && e.me - e.them >= 3 },
+  ],
   games(h) {
-    const { el, sfx, award, store, rand, shuffle, quizRound } = h;
+    const { el, sfx, award, report, store, rand, shuffle, quizRound } = h;
 
     /* ---------- Penalty Shootout ---------- */
     function startPenalty(view) {
@@ -279,6 +294,7 @@ Arena.start({
         askBox.innerHTML = '';
         sfx('whistle');
         const line = `Full time: ${sc.me} – ${sc.them}`;
+        report('match', { me: sc.me, them: sc.them });
         if (sc.me !== sc.them) return done({ win: sc.me > sc.them, draw: false, sc, line });
         if (!knockout) { say('Full time: a draw. One point each.'); return done({ win: false, draw: true, sc, line }); }
         say('Full time: a draw! Penalties decide it. 🥅');
@@ -420,6 +436,7 @@ Arena.start({
                 return;
               }
               const pos = sorted().findIndex((r) => r.t === mine);
+              report('wcgroup', { wins: row.get(mine).w, pos });
               if (pos < 2) {
                 act.innerHTML = `<p class="result">🎉 ${pos === 0 ? 'Group winners' : 'Second place'}! Through to the knockouts!</p><button class="go-btn">Quarter-final ▶</button>`;
                 act.querySelector('.go-btn').addEventListener('click', () => knockout(0));

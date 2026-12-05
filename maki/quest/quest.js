@@ -168,6 +168,11 @@
         a.dataset.game = g.id;
         a.style.setProperty('--c', g.color);
         a.append(el('span', 'qt-icon', g.icon), el('span', 'qt-title', g.title), el('span', 'qt-skill', g.skill), el('span', 'qt-blurb', g.blurb));
+        if (timed(g)) {
+          const t = PlayTime.label(timeKey(g));
+          if (t) a.append(el('span', 'pt-time', t));
+          if (PlayTime.locked(timeKey(g))) a.classList.add('pt-locked');
+        }
         a.firstChild.setAttribute('aria-hidden', 'true');
         grid.append(a);
       }
@@ -474,9 +479,15 @@
 
   const crumbs = $('#crumbs'), view = $('#view');
   let cleanup = null;
+  PlayTime.css();
   // The top bar wraps on narrow phones, so measure where the game starts instead of guessing.
   const fitTop = () => document.documentElement.style.setProperty('--top', `${Math.round(view.getBoundingClientRect().top + scrollY) + 12}px`);
   addEventListener('resize', fitTop);
+  // Daily time limit per game (shared/home.js PlayTime). Calm Breath and the homework Focus Timer don't count.
+  const UNTIMED = ['breathe', 'timer'];
+  const timed = (g) => !UNTIMED.includes(g.id);
+  const timeKey = (g) => `maki:${g.id}`;
+
   function route() {
     if (cleanup) { cleanup(); cleanup = null; }
     const game = GAMES.find((g) => `#${g.id}` === location.hash);
@@ -488,8 +499,20 @@
     document.title = game ? `${game.title} · Star Quest` : 'Star Quest';
     fitTop();
     currentGame = game ? game.id : null;
-    if (game) cleanup = game.start(view) || null;
-    else buildMenu(view);
+    if (game && timed(game) && PlayTime.locked(timeKey(game))) {
+      // Used up today: back to the menu with a friendly note.
+      PlayTime.lockScreen(game.title, () => { location.hash = ''; });
+      currentGame = null;
+      view.className = '';
+      buildMenu(view);
+    } else if (game) {
+      const stopGame = game.start(view) || null;
+      const stopClock = timed(game) ? PlayTime.track(timeKey(game), game.title, () => {
+        if (cleanup) { cleanup(); cleanup = null; }
+        PlayTime.lockScreen(game.title, () => { location.hash = ''; });
+      }) : null;
+      cleanup = () => { if (stopClock) stopClock(); if (stopGame) stopGame(); };
+    } else buildMenu(view);
     scrollTo(0, 0);
   }
   addEventListener('hashchange', route);

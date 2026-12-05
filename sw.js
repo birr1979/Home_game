@@ -1,5 +1,5 @@
 // Offline support. Bump CACHE whenever you change any file.
-const CACHE = 'home-games-v23';
+const CACHE = 'home-games-v24';
 const ASSETS = [
   './',
   './index.html',

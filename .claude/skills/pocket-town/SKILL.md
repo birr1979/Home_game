@@ -197,7 +197,9 @@ Run these before every push.
    ```
    Serve the repo first (`python -m http.server 8765 --bind 127.0.0.1`). `hub-dash-test.cjs` checks the hub, breadcrumbs,
    every Dash section, and the exact Bluetooth bytes Dash receives, using a pretend Dash (fake `navigator.bluetooth`).
-   `quest-test.cjs` has a bot that plays all five Jump Quest worlds (takes about 2 minutes) and answers gates through `__ask`; if it gets stuck, the level is probably too hard for a child too. `smoke-test.cjs` also checks the room locks and the two-wrong-answers swap; `nati-test.cjs` covers every Football Club and Tech Lab game. Totals at v23: hub-dash 28, baby 39, quest 94, nati 62, smoke 33.
+   `quest-test.cjs` has a bot that plays all five Jump Quest worlds (takes about 2 minutes) and answers gates through `__ask`; if it gets stuck, the level is probably too hard for a child too. `smoke-test.cjs` also checks the room locks and the two-wrong-answers swap; `nati-test.cjs` covers every Football Club and Tech Lab game. Totals at v24: hub-dash 28, baby 39, quest 102, nati 71, smoke 33.
+
+**PlayTime** (`shared/home.js`): `PlayTime.track(key, name, onLock)`, `locked/left/used/label(key)`, `lockScreen(name, back)`. Keys `maki:<game>`, `nati:<game>`, `maki:town`. Store `playtime` = {date, used:{key: seconds}}; override limit with `playtime-limit` (seconds) in tests. **Challenges** (`shared/arena.js`): `cfg.appId` + `cfg.challenges` [{id, game, icon, text, test(e)}]; `award()` reports `{type:'stars', n}`, games call `report(type, data)` (`match`, `wcgroup`, `typing`). Store `nati-chal-<appId>` = {date, ids, done}; tests set `ids: []` to switch them off.
    Pass the live URL instead to test the deployed site. Any `FAIL` line, or any page error, makes it exit with code 1.
 3. **Screenshots** for any visual or layout change. Check at least iPhone 13 portrait and landscape (`devices['iPhone 13']`, `devices['iPhone 13 landscape']`) and 1280×720, then **look at the images**. Past layout bugs only showed up this way: a too-wide intro row in portrait, and step pictures cut off in landscape.
 

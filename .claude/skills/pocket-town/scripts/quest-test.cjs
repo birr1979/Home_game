@@ -365,6 +365,29 @@ function startBot() {
   await page.click('.mt-back');
   check('Times Tables: mastered table shows 3 stars', /⭐⭐⭐/.test(await page.textContent('.mt-table[data-n="7"]')));
 
+  // Daily time limit: 20 minutes per game a day (Calm Breath and Focus Timer don't count)
+  await page.evaluate(() => { const d = new Date(), date = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    localStorage.setItem('playtime', JSON.stringify({ date, used: { 'maki:findit': 1200, 'maki:gap': 600 } })); });
+  await page.goto(`${BASE}maki/quest/`);
+  check('Time limit: used-up game is greyed out with a lock', /pt-locked/.test(await page.getAttribute('[data-game="findit"]', 'class')) && /tomorrow/.test(await page.textContent('[data-game="findit"]')));
+  check('Time limit: minutes left on a played game', /10 min left/.test(await page.textContent('[data-game="gap"]')));
+  check('Time limit: calm games have no limit', !(await page.textContent('[data-game="breathe"]')).includes('min left'));
+  await page.click('[data-game="findit"]');
+  check('Time limit: opening it shows the time-for-something-new card', await page.isVisible('.pt-lock') && /Find It opens again tomorrow/.test(await page.textContent('.pt-lock')));
+  await shot(page, 'quest-timelock');
+  await page.click('.pt-lock button');
+  check('…and the button goes back to the menu', (await page.locator('.quest-tile').count()) === 13);
+  await page.evaluate(() => localStorage.setItem('playtime-limit', '3'));
+  await page.goto(`${BASE}maki/quest/#memory`);
+  for (let i = 0; i < 9 && !(await page.isVisible('.pt-lock')); i++) { await page.mouse.click(5, 400); await page.waitForTimeout(500); }
+  check('Time limit: the card appears while playing when time runs out', await page.isVisible('.pt-lock'));
+  await page.goto(`${BASE}maki/town/`);
+  for (let i = 0; i < 9 && !(await page.isVisible('.pt-lock')); i++) { await page.mouse.click(5, 400); await page.waitForTimeout(500); }
+  check('Time limit: Pocket Town locks too', await page.isVisible('.pt-lock'));
+  await page.goto(`${BASE}maki/`);
+  check('Time limit: Maki page shows Pocket Town locked', /pt-locked/.test(await page.getAttribute('[data-app="town"]', 'class')));
+  await page.evaluate(() => { localStorage.removeItem('playtime-limit'); localStorage.removeItem('playtime'); });
+
   // Daily Mission: 3 games picked for today; doing all 3 gives +3 stars and starts a streak
   await page.evaluate(() => { localStorage.removeItem('quest-mission'); localStorage.removeItem('quest-streak'); });
   await page.goto(`${BASE}maki/quest/`);
